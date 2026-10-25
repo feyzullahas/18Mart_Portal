@@ -627,23 +627,72 @@
 
     .portal-main {
         width: min(100%, calc(100% - 20px));
-        padding-bottom: 16px;
+        padding-bottom: calc(94px + env(safe-area-inset-bottom));
     }
 
     .portal-bottom-nav {
         display: flex;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        justify-content: space-between;
-        overflow-x: auto;
+        left: 50%;
+        right: auto;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        width: min(390px, calc(100% - 24px));
+        justify-content: center;
         flex-wrap: nowrap;
-        padding: 8px;
+        gap: 4px;
+        padding: 7px;
+        overflow: visible;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--portal-surface) 80%, transparent 20%);
+        border: 1px solid color-mix(in srgb, var(--portal-text) 10%, transparent);
+        backdrop-filter: blur(24px) saturate(165%);
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
+        box-shadow: 0 14px 38px rgba(15, 26, 46, 0.2), 0 2px 8px rgba(15, 26, 46, 0.08);
+        transform: translateX(-50%);
+    }
+
+    .portal-bottom-nav-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        gap: 5px;
+        padding: 8px 4px;
+        border-radius: 999px;
+        color: var(--portal-muted);
+        transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .portal-bottom-nav-btn:active {
+        transform: scale(0.96);
+    }
+
+    .portal-bottom-nav-btn:focus-visible {
+        outline: 2px solid var(--portal-primary);
+        outline-offset: 2px;
+    }
+
+    .portal-bottom-nav-btn:hover,
+    .portal-bottom-nav-btn.active {
+        color: var(--portal-text);
+        background: color-mix(in srgb, var(--portal-surface) 88%, var(--portal-primary) 12%);
+    }
+
+    .portal-bottom-nav .nav-icon {
+        font-size: 1.1rem;
+    }
+
+    .portal-bottom-nav .nav-label {
+        font-size: 0.62rem;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+    }
+
+    .portal-bottom-nav-btn.active .nav-label {
+        font-weight: 700;
     }
 
     .portal-footer {
         width: min(100%, calc(100% - 20px));
         flex-direction: column;
-        margin-bottom: 80px;
+        margin-bottom: calc(84px + env(safe-area-inset-bottom));
     }
 }
