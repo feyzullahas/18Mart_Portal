@@ -319,7 +319,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             )}
                             <div className="meal-note">Açık saatler: 11:30-14:00 ve 16:00-18:30</div>
                             <a
-                                href="https://odeme.comu.edu.tr/"
+                                href="https://yukle.al/"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="osem-balance-btn"
