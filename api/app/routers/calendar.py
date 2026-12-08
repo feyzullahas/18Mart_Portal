@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from fastapi import APIRouter, Query, Depends, HTTPException, status
+from fastapi import APIRouter, Query, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -32,15 +32,36 @@ def _format_tr_date(target: date) -> str:
     }
     return f"{target.day} {months[target.month]}"
 
+CALENDAR_EDGE_CACHE_CONTROL = "public, max-age=3600, s-maxage=43200, stale-while-revalidate=86400"
+
+
 @router.get("/list")
-async def get_calendar_list():
-    """Kullanılabilir takvimlerin listesini döndürür"""
-    return calendar_service.get_calendars()
+async def get_calendar_list(
+    response: Response,
+    refresh: bool = Query(False, description="Önbelleği atlayıp ÇOMÜ sayfasından yeniden çeker."),
+):
+    """Kullanılabilir güncel akademik takvimlerin listesini döndürür"""
+    if not refresh:
+        response.headers["Cache-Control"] = CALENDAR_EDGE_CACHE_CONTROL
+    try:
+        return await calendar_service.get_calendars(force_refresh=refresh)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
 
 @router.get("/")
-async def get_calendar_events(id: str = Query("general", description="Takvim ID'si")):
-    """Seçilen takvimin etkinliklerini döndürür"""
-    return calendar_service.get_events(id)
+async def get_calendar_events(
+    response: Response,
+    id: str = Query("general", description="Takvim ID'si"),
+    refresh: bool = Query(False, description="Önbelleği atlayıp ÇOMÜ sayfasından yeniden çeker."),
+):
+    """Seçilen akademik takvimin etkinliklerini canlı + önbellekli döndürür"""
+    if not refresh:
+        response.headers["Cache-Control"] = CALENDAR_EDGE_CACHE_CONTROL
+    try:
+        return await calendar_service.get_events(id, force_refresh=refresh)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/my")

@@ -1190,10 +1190,351 @@
 }
 
 .portal-app .unit-select {
+    -webkit-appearance: none;
+    appearance: none;
     border-radius: 14px;
     border-width: 1px;
     background-color: var(--glass-bg-elevated);
     border-color: var(--glass-border);
+}
+
+/* Academic Calendar Readable List, Filters & Day Detail */
+.portal-app .academic-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.portal-app .academic-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.portal-app .academic-filter-pill {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-border-outer);
+    background: var(--glass-bg-subtle);
+    color: var(--portal-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s var(--spring-ease);
+}
+
+.portal-app .academic-filter-pill:hover {
+    color: var(--portal-text);
+    border-color: var(--glass-border);
+}
+
+.portal-app .academic-filter-pill.active {
+    background: var(--portal-primary);
+    border-color: var(--portal-primary);
+    color: #ffffff;
+}
+
+.portal-app .academic-filter-pill.pill-exam.active {
+    background: #ea580c;
+    border-color: #ea580c;
+}
+
+.portal-app .academic-filter-pill.pill-registration.active {
+    background: #16a34a;
+    border-color: #16a34a;
+}
+
+.portal-app .academic-filter-pill.pill-holiday.active {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.portal-app .academic-filter-pill.pill-term.active {
+    background: #7c3aed;
+    border-color: #7c3aed;
+}
+
+.portal-app .academic-view-switch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-outer);
+    gap: 3px;
+}
+
+.portal-app .academic-view-switch button {
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 0;
+    background: transparent;
+    color: var(--portal-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.portal-app .academic-view-switch button.active {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.portal-app .academic-past-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+    color: var(--portal-muted);
+}
+
+.portal-app .academic-past-toggle {
+    border: 1px solid var(--glass-border-outer);
+    background: var(--glass-bg-subtle);
+    color: var(--portal-primary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.portal-app .academic-month-group {
+    margin-bottom: 18px;
+}
+
+.portal-app .academic-month-group:last-child {
+    margin-bottom: 0;
+}
+
+.portal-app .academic-month-heading {
+    margin: 0 0 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--portal-muted);
+}
+
+.portal-app .academic-event-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.portal-app .academic-event-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--glass-bg-subtle);
+    border-left: 3px solid var(--portal-primary);
+}
+
+.portal-app .academic-event-row.type-exam {
+    border-left-color: #f97316;
+}
+
+.portal-app .academic-event-row.type-registration {
+    border-left-color: #22c55e;
+}
+
+.portal-app .academic-event-row.type-holiday {
+    border-left-color: #ef4444;
+}
+
+.portal-app .academic-event-row.type-term {
+    border-left-color: #8b5cf6;
+}
+
+.portal-app .academic-event-row.is-past {
+    opacity: 0.55;
+}
+
+.portal-app .academic-event-row.is-active {
+    background: color-mix(in srgb, var(--portal-primary) 12%, var(--glass-bg-subtle));
+}
+
+.portal-app .academic-event-date-col {
+    min-width: 118px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.portal-app .academic-event-date {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--portal-text);
+    white-space: nowrap;
+}
+
+.portal-app .academic-countdown {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--portal-primary);
+}
+
+.portal-app .academic-countdown.active {
+    color: #16a34a;
+}
+
+.portal-app .academic-countdown.past {
+    color: var(--portal-muted);
+    font-weight: 500;
+}
+
+.portal-app .academic-event-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.portal-app .academic-event-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--portal-text);
+    line-height: 1.4;
+}
+
+.portal-app .academic-cat-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--portal-primary) 14%, transparent);
+    color: var(--portal-primary);
+}
+
+.portal-app .academic-cat-badge.cat-exam {
+    background: rgba(249, 115, 22, 0.16);
+    color: #ea580c;
+}
+
+:root[data-theme='dark'] .portal-app .academic-cat-badge.cat-exam {
+    color: #fb923c;
+}
+
+.portal-app .academic-cat-badge.cat-registration {
+    background: rgba(34, 197, 94, 0.16);
+    color: #16a34a;
+}
+
+:root[data-theme='dark'] .portal-app .academic-cat-badge.cat-registration {
+    color: #4ade80;
+}
+
+.portal-app .academic-cat-badge.cat-holiday {
+    background: rgba(239, 68, 68, 0.16);
+    color: #dc2626;
+}
+
+:root[data-theme='dark'] .portal-app .academic-cat-badge.cat-holiday {
+    color: #f87171;
+}
+
+.portal-app .academic-cat-badge.cat-term {
+    background: rgba(139, 92, 246, 0.16);
+    color: #7c3aed;
+}
+
+:root[data-theme='dark'] .portal-app .academic-cat-badge.cat-term {
+    color: #c4b5fd;
+}
+
+.portal-app .academic-day-detail {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--glass-bg-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.portal-app .academic-day-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    color: var(--portal-text);
+}
+
+.portal-app .academic-day-close {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-pill);
+    border: 0;
+    background: var(--glass-bg-subtle);
+    color: var(--portal-muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.portal-app .academic-day-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 576px) {
+    .portal-app .academic-event-row {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .portal-app .academic-event-date-col {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+}
+
+.portal-app .calendar-source-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.portal-app .calendar-year-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--portal-muted);
+}
+
+.portal-app .calendar-pdf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--portal-primary) 14%, transparent);
+    color: var(--portal-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.portal-app .calendar-pdf-link:hover {
+    background: color-mix(in srgb, var(--portal-primary) 22%, transparent);
 }
 
 .portal-app .calendar-nav button {

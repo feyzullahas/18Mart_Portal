@@ -98,6 +98,7 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
     // Selections
     const [selectedMain, setSelectedMain] = useState('general');
     const [selectedSub, setSelectedSub] = useState('');
+    const [academicCategory, setAcademicCategory] = useState<'all' | 'exam' | 'registration' | 'holiday' | 'term'>('all');
 
     // Calendar Grid State
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -294,7 +295,14 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
     };
 
     const handleDayClick = (day: number, isEmpty: boolean) => {
-        if (isEmpty || calendarMode !== 'my' || !user) {
+        if (isEmpty) {
+            return;
+        }
+        if (calendarMode === 'academic') {
+            setSelectedDay((prev) => (prev === day ? null : day));
+            return;
+        }
+        if (!user) {
             return;
         }
         setSelectedDay(day);
@@ -396,12 +404,12 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
         for (let day = 1; day <= daysInMonth; day++) {
             const events = getEventsForDay(eventsSource, day);
             const isToday = isCurrentMonth && day === today.getDate();
-            const isSelected = calendarMode === 'my' && selectedDay === day;
+            const isSelected = selectedDay === day;
 
             days.push(
                 <div
                     key={day}
-                    className={`day-cell ${isToday ? 'today' : ''} ${events.length > 0 ? 'has-events' : ''} ${isSelected ? 'selected' : ''} ${calendarMode === 'my' ? 'clickable' : ''}`}
+                    className={`day-cell ${isToday ? 'today' : ''} ${events.length > 0 ? 'has-events' : ''} ${isSelected ? 'selected' : ''} clickable`}
                     onClick={() => handleDayClick(day, false)}
                 >
                     <span className="day-number">{day}</span>
@@ -427,7 +435,38 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
     const daysOfWeek = ["Pts", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
     const activeCalendar = calendarMode === 'academic' ? academicCalendar : myCalendar;
     const isLoading = calendarMode === 'academic' ? loadingAcademic : loadingMyCalendar;
-    const selectedMainName = mainTypes.find(t => t.id === selectedMain)?.name || 'Akademik Takvim';
+
+    const categoryMeta: Record<string, string> = {
+        exam: 'Sınav',
+        registration: 'Kayıt / Ders',
+        holiday: 'Resmi Tatil',
+        term: 'Ders Dönemi',
+        other: 'Diğer',
+    };
+
+    const filteredAcademicEvents = useMemo(() => {
+        const list = academicCalendar?.events || [];
+        return list.filter((ev) => {
+            if (academicCategory !== 'all' && ev.type !== academicCategory) return false;
+            return true;
+        });
+    }, [academicCalendar, academicCategory]);
+
+    const currentMonthAcademicEvents = useMemo(() => {
+        const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+        return filteredAcademicEvents.filter((ev) => {
+            const s = parseDateString(ev.start);
+            const e = parseDateString(ev.end);
+            if (!s || !e) return false;
+            return s <= monthEnd && e >= monthStart;
+        });
+    }, [filteredAcademicEvents, currentDate]);
+
+    const selectedAcademicDayEvents = selectedDay && calendarMode === 'academic'
+        ? getEventsForDay(filteredAcademicEvents, selectedDay)
+        : [];
+
     const selectedDayEvents = selectedDay && calendarMode === 'my'
         ? getEventsForDay(myCalendar?.events || [], selectedDay)
         : [];
@@ -607,6 +646,26 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
                                 </select>
                             </div>
                         )}
+
+                        {(academicCalendar?.academic_year || academicCalendar?.pdf_url) && (
+                            <div className="calendar-source-bar">
+                                {academicCalendar?.academic_year && (
+                                    <span className="calendar-year-badge">
+                                        {academicCalendar.academic_year} Eğitim-Öğretim Yılı
+                                    </span>
+                                )}
+                                {academicCalendar?.pdf_url && (
+                                    <a
+                                        href={academicCalendar.pdf_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="calendar-pdf-link"
+                                    >
+                                        Resmi PDF ↗
+                                    </a>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -627,11 +686,118 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
 
                 {isLoading ? (
                     <div className="loading">Yükleniyor...</div>
-                ) : calendarMode === 'my' && !user ? null : (
+                ) : calendarMode === 'my' && !user ? null : calendarMode === 'academic' ? (
                     <div className="calendar-grid-view">
-                        <p className="calendar-view-title">
-                            {calendarMode === 'academic' ? selectedMainName : 'Ajandam'}
-                        </p>
+                        {/* Kategori Filtreleri */}
+                        <div className="academic-toolbar">
+                            <div className="academic-filter-pills">
+                                {(
+                                    [
+                                        { key: 'all', label: 'Tümü' },
+                                        { key: 'exam', label: 'Sınavlar' },
+                                        { key: 'registration', label: 'Kayıt / Ders' },
+                                        { key: 'holiday', label: 'Resmi Tatiller' },
+                                        { key: 'term', label: 'Dönem' },
+                                    ] as const
+                                ).map((cat) => (
+                                    <button
+                                        key={cat.key}
+                                        type="button"
+                                        className={`academic-filter-pill ${cat.key !== 'all' ? `pill-${cat.key}` : ''} ${academicCategory === cat.key ? 'active' : ''}`}
+                                        onClick={() => setAcademicCategory(cat.key)}
+                                    >
+                                        {cat.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Navigasyon */}
+                        <div className="calendar-nav">
+                            <button onClick={() => changeMonth(-1)}>❮</button>
+                            <span className="current-month">
+                                {months[currentDate.getMonth()]} {currentDate.getFullYear()}
+                            </span>
+                            <button onClick={() => changeMonth(1)}>❯</button>
+                        </div>
+
+                        {/* Gün İsimleri */}
+                        <div className="days-header">
+                            {daysOfWeek.map(d => <span key={d}>{d}</span>)}
+                        </div>
+
+                        {/* Günler Grid */}
+                        <div className="days-grid">
+                            {renderCalendarGrid(filteredAcademicEvents)}
+                        </div>
+
+                        {/* Seçili Günün veya Bu Ayın Etkinlik Özeti (Tam Başlıklar) */}
+                        <div className="academic-day-detail">
+                            <div className="academic-day-detail-head">
+                                <strong>
+                                    {selectedDay
+                                        ? formatDateForDisplay(selectedDay)
+                                        : `${months[currentDate.getMonth()]} ${currentDate.getFullYear()} Etkinlikleri`}
+                                </strong>
+                                {selectedDay && (
+                                    <button
+                                        type="button"
+                                        className="academic-day-close"
+                                        onClick={() => setSelectedDay(null)}
+                                        title="Tüm ayı göster"
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </div>
+                            {(selectedDay ? selectedAcademicDayEvents : currentMonthAcademicEvents).length === 0 ? (
+                                <p className="my-calendar-empty">
+                                    {selectedDay
+                                        ? 'Bu gün için kayıtlı akademik etkinlik yok.'
+                                        : 'Bu ay için seçili filtrede etkinlik yok.'}
+                                </p>
+                            ) : (
+                                <div className="academic-event-cards">
+                                    {(selectedDay ? selectedAcademicDayEvents : currentMonthAcademicEvents).map((ev, idx) => (
+                                        <div key={`${ev.start}-${idx}`} className={`academic-event-row type-${ev.type}`}>
+                                            <div className="academic-event-body">
+                                                <div className="academic-event-title">{ev.title}</div>
+                                                <div className="academic-day-meta">
+                                                    <span className={`academic-cat-badge cat-${ev.type}`}>
+                                                        {ev.category_label || categoryMeta[ev.type] || 'Diğer'}
+                                                    </span>
+                                                    <span className="academic-event-date">
+                                                        {ev.start === ev.end
+                                                            ? ev.start_formatted
+                                                            : `${ev.start_formatted} – ${ev.end_formatted}`}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Renk Açıklaması */}
+                        <div className="calendar-legend">
+                            <div className="legend-item">
+                                <span className="legend-color event-type-exam"></span> Sınav
+                            </div>
+                            <div className="legend-item">
+                                <span className="legend-color event-type-registration"></span> Kayıt / Ders
+                            </div>
+                            <div className="legend-item">
+                                <span className="legend-color event-type-term"></span> Ders Dönemi
+                            </div>
+                            <div className="legend-item">
+                                <span className="legend-color event-type-holiday"></span> Resmi Tatil
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="calendar-grid-view">
+                        <p className="calendar-view-title">Ajandam</p>
 
                         {/* Navigasyon */}
                         <div className="calendar-nav">
@@ -727,26 +893,6 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
 
                         {myCalendarError && calendarMode === 'my' && (
                             <p className="calendar-error">{myCalendarError}</p>
-                        )}
-
-                        {/* Legend */}
-                        {calendarMode === 'academic' && (
-                            <div className="calendar-legend">
-                                <>
-                                    <div className="legend-item">
-                                        <span className="legend-color event-type-registration"></span> Kayıt/Seçim
-                                    </div>
-                                    <div className="legend-item">
-                                        <span className="legend-color event-type-term"></span> Ders Dönemi
-                                    </div>
-                                    <div className="legend-item">
-                                        <span className="legend-color event-type-exam"></span> Sınav
-                                    </div>
-                                    <div className="legend-item">
-                                        <span className="legend-color event-type-holiday"></span> Tatil
-                                    </div>
-                                </>
-                            </div>
                         )}
                     </div>
                 )}
