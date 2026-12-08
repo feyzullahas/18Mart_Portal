@@ -5,6 +5,7 @@ import {
     type BusLineDetail,
     type BusLineSummary,
 } from '../services/busService';
+import { GlassSkeleton } from './GlassSkeleton';
 import '../styles/Bus.css';
 
 type FilterTab = 'campus' | 'all' | 'favorites';
@@ -361,10 +362,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                         </div>
 
                         {loadingDetail && !detail ? (
-                            <div className="loading-indicator">
-                                <div className="loading-spinner"></div>
-                                <p>Sefer saatleri yükleniyor...</p>
-                            </div>
+                            <GlassSkeleton variant="bus-detail" />
                         ) : detailError && !detail ? (
                             <div className="error-message">
                                 <p>{detailError}</p>
@@ -630,10 +628,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                     /* ========== HAT LİSTESİ GÖRÜNÜMÜ ========== */
                     <div className="bus-content">
                         {loadingLines && lines.length === 0 ? (
-                            <div className="loading-indicator">
-                                <div className="loading-spinner"></div>
-                                <p>Otobüs hatları yükleniyor...</p>
-                            </div>
+                            <GlassSkeleton variant="bus-lines" />
                         ) : linesError && lines.length === 0 ? (
                             <div className="error-message">
                                 <p>{linesError}</p>

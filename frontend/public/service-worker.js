@@ -1,12 +1,14 @@
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v9";
 const STATIC_CACHE = `portal-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `portal-runtime-${CACHE_VERSION}`;
 const API_CACHE = `portal-api-${CACHE_VERSION}`;
+const FONT_CACHE = `portal-fonts-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
 const APP_SHELL = [
   "/",
   "/index.html",
+  "/manifest.json",
   "/icon-192.png",
   "/icon-512.png",
   "/favicon.png",
@@ -14,43 +16,64 @@ const APP_SHELL = [
   OFFLINE_URL,
 ];
 
-// meal-ratings endpoint'ine ait her türlü isteği hiç dokunmadan bırak
-const isMealRatingRequest = (requestUrl) => {
-  return requestUrl.href.includes("meal-ratings");
+const PUBLIC_API_PREFIXES = ["/meals", "/weather", "/bus", "/calendar"];
+
+const isPrivateOrAuthRequest = (requestUrl) => {
+  const path = requestUrl.pathname;
+  return (
+    path.startsWith("/auth") ||
+    path.startsWith("/calendar/my") ||
+    path.startsWith("/notes") ||
+    path.includes("meal-ratings")
+  );
 };
 
-const isApiRequest = (requestUrl, request) => {
-  // cross-origin istekler: sadece anonim fetch (destination === "")
-  // meal-ratings cross-origin ise zaten yukarıda filtreli
-  if (requestUrl.origin !== self.location.origin) {
-    return request.destination === "";
+const isPublicApiRequest = (requestUrl, request) => {
+  if (isPrivateOrAuthRequest(requestUrl)) return false;
+  if (PUBLIC_API_PREFIXES.some((prefix) => requestUrl.pathname.startsWith(prefix))) {
+    return true;
   }
+  if (requestUrl.origin !== self.location.origin && request.destination === "") {
+    return PUBLIC_API_PREFIXES.some((prefix) => requestUrl.pathname.startsWith(prefix));
+  }
+  return false;
+};
 
-  if (requestUrl.pathname.startsWith("/api")) return true;
-
-  const accept = request.headers.get("accept") || "";
-  if (accept.includes("application/json")) return true;
-
-  return ["/meals", "/weather", "/bus", "/calendar"].some((path) =>
-    requestUrl.pathname.startsWith(path)
+const isGoogleFontRequest = (requestUrl) => {
+  return (
+    requestUrl.hostname === "fonts.googleapis.com" ||
+    requestUrl.hostname === "fonts.gstatic.com"
   );
 };
 
 const shouldCacheStatic = (requestUrl, request) => {
   if (requestUrl.origin !== self.location.origin) return false;
-  const destination = request.destination;
-  return ["style", "script", "image", "font"].includes(destination);
+  return ["style", "script", "image", "font"].includes(request.destination);
+};
+
+const fetchWithTimeout = (request, timeoutMs) => {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+    fetch(request)
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
 };
 
 const cacheResponse = async (cacheName, request, response) => {
   if (!response || !response.ok) return;
-  // opaque response'ları (cross-origin no-cors) cache'leme — clone edilemez
   if (response.type === "opaque") return;
   try {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
-  } catch (e) {
-    // cache yazma hatası sessizce geç
+  } catch {
+    // sessizce geç
   }
 };
 
@@ -62,20 +85,12 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
+  const keep = new Set([STATIC_CACHE, RUNTIME_CACHE, API_CACHE, FONT_CACHE]);
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
-        Promise.all(
-          keys
-            .filter(
-              (key) =>
-                key !== STATIC_CACHE &&
-                key !== RUNTIME_CACHE &&
-                key !== API_CACHE
-            )
-            .map((key) => caches.delete(key))
-        )
+        Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
@@ -83,36 +98,32 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-
-  // Sadece GET isteklerini işle
   if (request.method !== "GET") return;
 
   const requestUrl = new URL(request.url);
+  if (isPrivateOrAuthRequest(requestUrl)) return;
 
-  // meal-ratings endpoint'ini HİÇ dokunma — auth gerektiriyor, CORS hassas
-  if (isMealRatingRequest(requestUrl)) return;
-
-  const isNavigation = request.mode === "navigate";
-
-  if (isNavigation) {
+  // 1) Sayfa navigasyonu: 2.5sn içinde ağdan getir, yoksa önbellekteki SPA'yı aç (offline-first)
+  if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, 2500)
         .then((response) => {
-          cacheResponse(RUNTIME_CACHE, request, response);
+          cacheResponse(RUNTIME_CACHE, "/index.html", response);
           return response;
         })
-        .catch(() => {
-          return caches
+        .catch(() =>
+          caches
             .match("/index.html")
-            .then((cached) => cached || caches.match(OFFLINE_URL));
-        })
+            .then((cached) => cached || caches.match(OFFLINE_URL))
+        )
     );
     return;
   }
 
-  if (isApiRequest(requestUrl, request)) {
+  // 2) Genel API (yemek, otobüs, akademik takvim, hava): 3.5sn ağ, olmazsa anında önbellek
+  if (isPublicApiRequest(requestUrl, request)) {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, 3500)
         .then((response) => {
           cacheResponse(API_CACHE, request, response);
           return response;
@@ -122,6 +133,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // 3) Google Fonts: Stale-while-revalidate (çevrimdışında da Sora fontu çalışsın)
+  if (isGoogleFontRequest(requestUrl)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            cacheResponse(FONT_CACHE, request, response);
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    );
+    return;
+  }
+
+  // 4) Statik Vite dosyaları (/assets/*, ikonlar): Cache-first
   if (shouldCacheStatic(requestUrl, request)) {
     event.respondWith(
       caches.match(request).then(
@@ -135,6 +163,4 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-
-  event.respondWith(fetch(request).catch(() => caches.match(request)));
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { weatherService, getWeatherEmoji, getWeatherDescription } from '../services/weatherService';
 import type { CurrentWeather, Forecast } from '../services/weatherService';
+import { GlassSkeleton } from './GlassSkeleton';
 import '../styles/Weather.css';
 
 export interface WeatherProps {
@@ -101,7 +102,7 @@ export const Weather = ({ variant = 'card', isOpen: propIsOpen, onToggle }: Weat
                 </div>
                 <div className={`card-content ${isOpen ? 'open' : ''}`}>
                     {loading
-                        ? <div className="weather-loading"></div>
+                        ? <GlassSkeleton variant="weather" />
                         : <div className="weather-error">{error || 'Hava durumu yüklenemedi'}</div>}
                 </div>
             </div>

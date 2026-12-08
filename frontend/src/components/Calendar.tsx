@@ -18,6 +18,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { calendarService } from '../services/calendarService';
 import type { CalendarInfo, CalendarType, CalendarEvent } from '../services/calendarService';
 import { useAuth } from '../context/AuthContext';
+import { GlassSkeleton } from './GlassSkeleton';
 import '../styles/Calendar.css';
 
 const TASK_ORDER_STORAGE_KEY = 'my_calendar_task_order_v1';
@@ -685,7 +686,7 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
                 )}
 
                 {isLoading ? (
-                    <div className="loading">Yükleniyor...</div>
+                    <GlassSkeleton variant="calendar" />
                 ) : calendarMode === 'my' && !user ? null : calendarMode === 'academic' ? (
                     <div className="calendar-grid-view">
                         {/* Kategori Filtreleri */}

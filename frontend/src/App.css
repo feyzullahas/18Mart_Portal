@@ -1600,6 +1600,217 @@
 }
 
 /* ==========================================================================
+   Smooth Tab Transition (160ms fade + subtle 4px rise)
+   ========================================================================== */
+.portal-page-enter {
+    animation: portal-page-fade 160ms var(--spring-ease);
+}
+
+@keyframes portal-page-fade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-page-enter {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   Offline Mode Liquid Glass Pill Banner
+   ========================================================================== */
+.portal-offline-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--portal-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.portal-offline-banner .offline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Liquid Glass Skeleton Shimmer Loaders
+   ========================================================================== */
+.glass-skeleton-boot {
+    width: min(760px, calc(100% - 32px));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.glass-skeleton-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.glass-skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px;
+    border-radius: var(--radius-card);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.glass-skeleton-card.sk-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.sk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sk-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sk-between {
+    justify-content: space-between;
+}
+
+.sk-flex-1 {
+    flex: 1;
+}
+
+.sk-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+@media (min-width: 761px) {
+    .sk-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.sk-time-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 8px;
+}
+
+.sk-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+}
+
+.sk-line,
+.sk-pill,
+.sk-box,
+.sk-circle {
+    position: relative;
+    overflow: hidden;
+    background: rgba(17, 24, 39, 0.08);
+}
+
+:root[data-theme='dark'] .sk-line,
+:root[data-theme='dark'] .sk-pill,
+:root[data-theme='dark'] .sk-box,
+:root[data-theme='dark'] .sk-circle {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.sk-line::after,
+.sk-pill::after,
+.sk-box::after,
+.sk-circle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        transparent 100%
+    );
+    animation: glass-shimmer 1.35s ease-in-out infinite;
+}
+
+:root[data-theme='dark'] .sk-line::after,
+:root[data-theme='dark'] .sk-pill::after,
+:root[data-theme='dark'] .sk-box::after,
+:root[data-theme='dark'] .sk-circle::after {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 50%,
+        transparent 100%
+    );
+}
+
+@keyframes glass-shimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+.sk-line { height: 14px; border-radius: 8px; }
+.sk-pill { height: 34px; border-radius: 999px; }
+.sk-box { height: 48px; border-radius: 14px; }
+.sk-circle { border-radius: 50%; flex-shrink: 0; }
+
+.sk-h-xs { height: 11px; }
+.sk-h-sm { height: 24px; }
+.sk-h-md { height: 20px; }
+.sk-h-lg { height: 30px; }
+.sk-h-xl { height: 40px; }
+.sk-h-34 { height: 34px; }
+.sk-h-44 { height: 44px; }
+.sk-h-48 { height: 48px; }
+.sk-h-56 { height: 56px; }
+.sk-h-72 { height: 72px; }
+
+.sk-sz-34 { width: 34px; height: 34px; }
+.sk-sz-52 { width: 52px; height: 52px; }
+
+.sk-w-30 { width: 30%; }
+.sk-w-35 { width: 35%; }
+.sk-w-40 { width: 40%; }
+.sk-w-45 { width: 45%; }
+.sk-w-55 { width: 55%; }
+.sk-w-60 { width: 60%; }
+.sk-w-75 { width: 75%; }
+.sk-w-80 { width: 80%; }
+.sk-w-90 { width: 90%; }
+.sk-w-100 { width: 100%; }
+.sk-w-52px { width: 52px; flex-shrink: 0; }
+.sk-w-64px { width: 64px; flex-shrink: 0; }
+.sk-w-90px { width: 90px; }
+.sk-w-120px { width: 120px; }
+.sk-w-140px { width: 140px; }
+
+/* ==========================================================================
    Tablet Landscape (iPadOS Landscape: 981px – 1180px)
    ========================================================================== */
 @media (max-width: 1180px) and (min-width: 981px) {

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import '../styles/Meals.css';
 import { mealService, type KykDay, type OsemDay } from '../services/mealService';
+import { GlassSkeleton } from './GlassSkeleton';
 
 const formatTotalCalories = (value?: number | string | null): string | null => {
     if (value === null || value === undefined) return null;
@@ -269,13 +270,9 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
 
                 {/* İçerik */}
                 {activeTab === 'osem' && loadingOsem && !currentOsemDay ? (
-                    <div className="loading-indicator">
-                        <div className="loading-spinner"></div>
-                    </div>
+                    <GlassSkeleton variant="meals" />
                 ) : activeTab === 'kyk' && loadingKyk && !currentKykDay ? (
-                    <div className="loading-indicator">
-                        <div className="loading-spinner"></div>
-                    </div>
+                    <GlassSkeleton variant="meals" />
                 ) : activeTab === 'osem' && osemError && !currentOsemDay ? (
                     <div className="error-message">{osemError}</div>
                 ) : activeTab === 'kyk' && kykData.length === 1 && kykData[0].isError ? (

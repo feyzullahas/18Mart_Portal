@@ -11,6 +11,7 @@ import { HomeNotes } from './components/HomeNotes';
 import { InstallToast, useInstallPrompt } from './components/InstallPrompt';
 import { UserMenu } from './components/UserMenu';
 import { ProfileSettings } from './components/ProfileSettings';
+import { GlassSkeleton } from './components/GlassSkeleton';
 import { weatherService } from './services/weatherService';
 import { busService } from './services/busService';
 import { FiHome, FiCalendar, FiBookOpen } from 'react-icons/fi';
@@ -36,6 +37,9 @@ const AppContent = () => {
     const [isBootstrapping, setIsBootstrapping] = useState(true);
     const [closeTopMenuToken, setCloseTopMenuToken] = useState(0);
     const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
+    const [isOffline, setIsOffline] = useState(() =>
+        typeof navigator !== 'undefined' ? !navigator.onLine : false
+    );
     const lastScrollYRef = useRef(0);
     const installPrompt = useInstallPrompt();
 
@@ -89,6 +93,17 @@ const AppContent = () => {
 
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    useEffect(() => {
+        const onOffline = () => setIsOffline(true);
+        const onOnline = () => setIsOffline(false);
+        window.addEventListener('offline', onOffline);
+        window.addEventListener('online', onOnline);
+        return () => {
+            window.removeEventListener('offline', onOffline);
+            window.removeEventListener('online', onOnline);
+        };
     }, []);
 
     useEffect(() => {
@@ -228,10 +243,7 @@ const AppContent = () => {
     if (isLoading || isBootstrapping) {
         return (
             <div className="portal-app portal-app-loading">
-                <div className="portal-loading-container">
-                    <div className="loading-spinner"></div>
-                    <p>Yükleniyor...</p>
-                </div>
+                <GlassSkeleton variant="boot" />
             </div>
         );
     }
@@ -383,8 +395,14 @@ const AppContent = () => {
             </header>
 
             <main className="portal-main">
+                {isOffline && (
+                    <div className="portal-offline-banner" role="status">
+                        <span className="offline-dot" aria-hidden="true" />
+                        <span>Çevrimdışı mod — önbellekteki veriler gösteriliyor</span>
+                    </div>
+                )}
                 <section className="portal-page-container">
-                    <article className="portal-panel portal-panel-single">
+                    <article key={activePage} className="portal-panel portal-panel-single portal-page-enter">
                         {currentPage.title && <h2>{currentPage.title}</h2>}
                         {currentPage.content}
                     </article>
