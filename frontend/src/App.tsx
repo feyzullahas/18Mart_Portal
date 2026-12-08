@@ -76,6 +76,7 @@ const AppContent = () => {
                 } else if (currentY < maxScroll - 16) {
                     if (delta > 12 && currentY > 40) {
                         setIsBottomNavCompact(true);
+                        setCloseTopMenuToken((prev) => prev + 1);
                         lastScrollYRef.current = currentY;
                     } else if (delta < -12) {
                         setIsBottomNavCompact(false);
@@ -335,7 +336,7 @@ const AppContent = () => {
         <div className="portal-app">
             <div className="portal-edge-fade top" aria-hidden="true" />
             <div className="portal-edge-fade bottom" aria-hidden="true" />
-            <header className="portal-navbar">
+            <header className={`portal-navbar ${isBottomNavCompact ? 'mobile-hidden' : ''}`}>
                 <button
                     type="button"
                     className="portal-brand portal-brand-btn"
