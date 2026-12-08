@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Weather } from './components/Weather';
@@ -35,6 +35,8 @@ const AppContent = () => {
     const [calendarOpenToken, setCalendarOpenToken] = useState(0);
     const [isBootstrapping, setIsBootstrapping] = useState(true);
     const [closeTopMenuToken, setCloseTopMenuToken] = useState(0);
+    const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
+    const lastScrollYRef = useRef(0);
     const installPrompt = useInstallPrompt();
 
     const navItems: NavItem[] = [
@@ -51,6 +53,48 @@ const AppContent = () => {
             setIsAuthModalOpen(false);
         }
     }, [user, isAuthModalOpen]);
+
+    // iOS 26 Liquid Glass alt menü: aşağı kaydırınca küçül (ikonlar), yukarı çıkınca büyü (ikon+yazı)
+    useEffect(() => {
+        let ticking = false;
+        lastScrollYRef.current = window.scrollY;
+
+        const handleScroll = () => {
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(() => {
+                const currentY = Math.max(0, window.scrollY);
+                const maxScroll = Math.max(
+                    0,
+                    document.documentElement.scrollHeight - window.innerHeight
+                );
+                const delta = currentY - lastScrollYRef.current;
+
+                if (currentY <= 24) {
+                    setIsBottomNavCompact(false);
+                    lastScrollYRef.current = currentY;
+                } else if (currentY < maxScroll - 16) {
+                    if (delta > 12 && currentY > 40) {
+                        setIsBottomNavCompact(true);
+                        lastScrollYRef.current = currentY;
+                    } else if (delta < -12) {
+                        setIsBottomNavCompact(false);
+                        lastScrollYRef.current = currentY;
+                    }
+                }
+                ticking = false;
+            });
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    useEffect(() => {
+        setIsBottomNavCompact(false);
+        lastScrollYRef.current = 0;
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }, [activePage]);
 
     useEffect(() => {
         if (isLoading) return;
@@ -202,12 +246,41 @@ const AppContent = () => {
                                 Merhaba {user?.fullName?.trim()?.split(/\s+/)[0] || 'Çomülü'}!
                             </h1>
                             <div className="portal-home-sections">
-                                <section className="portal-home-block">
+                                <section className="portal-home-block portal-home-weather">
                                     <h3>Hava Durumu</h3>
                                     <Weather isOpen />
                                 </section>
-                                <section className="portal-home-block">
+                                <section className="portal-home-block portal-home-notes">
                                     <HomeNotes onOpenLogin={() => setIsAuthModalOpen(true)} />
+                                </section>
+                                <section className="portal-home-block portal-home-shortcuts">
+                                    <h3>Hızlı Erişim</h3>
+                                    <div className="portal-shortcuts-grid">
+                                        {navItems
+                                            .filter((item) => item.key !== 'home')
+                                            .map((item) => {
+                                                const Icon = item.icon;
+                                                return (
+                                                    <button
+                                                        key={item.key}
+                                                        type="button"
+                                                        className="portal-shortcut-tile"
+                                                        onClick={() => {
+                                                            setActivePage(item.key);
+                                                            setCloseTopMenuToken((prev) => prev + 1);
+                                                            if (item.key === 'calendar') {
+                                                                setCalendarOpenToken((prev) => prev + 1);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <span className="portal-shortcut-icon">
+                                                            <Icon aria-hidden="true" />
+                                                        </span>
+                                                        <span className="portal-shortcut-label">{item.title}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                    </div>
                                 </section>
                             </div>
                         </>
@@ -260,6 +333,8 @@ const AppContent = () => {
 
     return (
         <div className="portal-app">
+            <div className="portal-edge-fade top" aria-hidden="true" />
+            <div className="portal-edge-fade bottom" aria-hidden="true" />
             <header className="portal-navbar">
                 <button
                     type="button"
@@ -315,7 +390,10 @@ const AppContent = () => {
                 </section>
             </main>
 
-            <nav className="portal-bottom-nav" aria-label="Ana gezinme">
+            <nav
+                className={`portal-bottom-nav ${isBottomNavCompact ? 'compact' : ''}`}
+                aria-label="Ana gezinme"
+            >
                 {navItems.map((item) => {
                     const Icon = item.icon;
                     return (
