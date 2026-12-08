@@ -1,6 +1,7 @@
 const PROD_API_BASE_URL = 'https://18-mart-portal-4orl.vercel.app';
-const BUS_CACHE_KEY = 'bus_schedule_cache_v5';
-const BUS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const BUS_LINES_CACHE_KEY = 'bus_lines_cache_v1';
+const BUS_DETAIL_CACHE_PREFIX = 'bus_line_detail_v1_';
+const BUS_FAVORITES_KEY = 'bus_favorite_lines_v1';
 
 const resolveApiBaseUrl = () => {
     const envApiUrl = import.meta.env.VITE_API_URL;
@@ -17,26 +18,76 @@ const resolveApiBaseUrl = () => {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
-export interface BusSchedule {
-    pdfs: Array<{
-        url: string;
-        label: string;
-    }>;
-    last_update: string;
+export interface BusLineSummary {
+    slug: string;
+    code: string;
+    name: string;
+    color: string;
+    is_campus: boolean;
+    stops: string[];
+    day_badges: string[];
+    official_url: string;
+}
+
+export interface BusLinesResponse {
+    lines: BusLineSummary[];
+    stops_index: Array<{ stop: string; slugs: string[] }>;
+    updated_at: string;
     source: string;
 }
 
-type LegacyBusSchedule = {
-    weekday?: { url: string; label: string } | null;
-    weekend?: { url: string; label: string } | null;
-    special?: { url: string; label: string } | null;
-    last_update?: string;
-    source?: string;
-};
+export interface BusDayType {
+    code: string;
+    label: string;
+    weekdays: number[]; // ISO: 1=Pzt ... 7=Paz
+}
+
+export interface BusTrip {
+    times: string[];
+    no: string;
+    note: string;
+}
+
+export interface BusScheduleTable {
+    day_type: string;
+    direction: 'gidis' | 'donus' | string;
+    stops: string[];
+    trips: BusTrip[];
+}
+
+export interface BusAnnouncement {
+    title: string;
+    date: string;
+    summary: string;
+    url: string;
+}
+
+export interface BusLineDetail {
+    slug: string;
+    code: string;
+    name: string;
+    color: string;
+    day_types: BusDayType[];
+    schedules: BusScheduleTable[];
+    route_stops: {
+        gidis: string[];
+        donus: string[];
+    };
+    info?: string | null;
+    announcements: BusAnnouncement[];
+    official_url: string;
+    updated_at: string;
+}
 
 type CachedPayload<T> = {
     data: T;
     expiresAt: number;
+};
+
+const getEndOfTodayTimestamp = () => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    return midnight.getTime();
 };
 
 const getCachedData = <T,>(key: string): T | null => {
@@ -54,69 +105,81 @@ const getCachedData = <T,>(key: string): T | null => {
     }
 };
 
-const setCachedData = <T,>(key: string, data: T) => {
-    const payload: CachedPayload<T> = {
-        data,
-        expiresAt: Date.now() + BUS_CACHE_TTL_MS
-    };
-    localStorage.setItem(key, JSON.stringify(payload));
-};
-
-const normalizeSchedule = (raw: BusSchedule | LegacyBusSchedule | null): BusSchedule | null => {
-    if (!raw) return null;
-    const anyRaw = raw as BusSchedule & LegacyBusSchedule;
-    if (Array.isArray(anyRaw.pdfs)) {
-        return {
-            pdfs: anyRaw.pdfs,
-            last_update: anyRaw.last_update ?? new Date().toISOString(),
-            source: anyRaw.source ?? ''
+const setDailyCachedData = <T,>(key: string, data: T) => {
+    try {
+        const payload: CachedPayload<T> = {
+            data,
+            expiresAt: getEndOfTodayTimestamp(),
         };
+        localStorage.setItem(key, JSON.stringify(payload));
+    } catch {
+        // localStorage dolu/kapalıysa sessizce geç
     }
-
-    const pdfs = [anyRaw.special, anyRaw.weekend, anyRaw.weekday]
-        .filter(Boolean)
-        .map(entry => ({
-            url: entry!.url,
-            label: entry!.label
-        }));
-
-    return {
-        pdfs,
-        last_update: anyRaw.last_update ?? new Date().toISOString(),
-        source: anyRaw.source ?? ''
-    };
 };
 
 export const busService = {
-    getCachedSchedule(): BusSchedule | null {
-        const cached = getCachedData<BusSchedule | LegacyBusSchedule>(BUS_CACHE_KEY);
-        const normalized = normalizeSchedule(cached);
-        if (normalized && cached !== normalized) {
-            setCachedData(BUS_CACHE_KEY, normalized);
-        }
-        return normalized;
+    getCachedLines(): BusLinesResponse | null {
+        return getCachedData<BusLinesResponse>(BUS_LINES_CACHE_KEY);
     },
 
-    async getSchedule(): Promise<BusSchedule> {
-        const response = await fetch(`${API_BASE_URL}/bus/schedule`, { cache: 'no-cache' });
-        if (!response.ok) throw new Error('Otobüs saatleri alınamadı');
-        const data = await response.json();
-        const normalized = normalizeSchedule(data) ?? {
-            pdfs: [],
-            last_update: new Date().toISOString(),
-            source: ''
-        };
-        setCachedData(BUS_CACHE_KEY, normalized);
-        return normalized;
+    async getLines(forceRefresh = false): Promise<BusLinesResponse> {
+        if (!forceRefresh) {
+            const cached = this.getCachedLines();
+            if (cached && cached.lines.length > 0) return cached;
+        }
+        const url = `${API_BASE_URL}/bus/lines${forceRefresh ? '?refresh=true' : ''}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Otobüs hatları alınamadı');
+        const data = (await response.json()) as BusLinesResponse;
+        if (data?.lines?.length > 0) {
+            setDailyCachedData(BUS_LINES_CACHE_KEY, data);
+        }
+        return data;
+    },
+
+    getCachedLineDetail(slug: string): BusLineDetail | null {
+        return getCachedData<BusLineDetail>(`${BUS_DETAIL_CACHE_PREFIX}${slug}`);
+    },
+
+    async getLineDetail(slug: string, forceRefresh = false): Promise<BusLineDetail> {
+        if (!forceRefresh) {
+            const cached = this.getCachedLineDetail(slug);
+            if (cached) return cached;
+        }
+        const url = `${API_BASE_URL}/bus/lines/${encodeURIComponent(slug)}${forceRefresh ? '?refresh=true' : ''}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Hat sefer saatleri alınamadı');
+        const data = (await response.json()) as BusLineDetail;
+        setDailyCachedData(`${BUS_DETAIL_CACHE_PREFIX}${slug}`, data);
+        return data;
+    },
+
+    getFavorites(): string[] {
+        try {
+            const raw = localStorage.getItem(BUS_FAVORITES_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+        } catch {
+            return [];
+        }
+    },
+
+    saveFavorites(slugs: string[]): void {
+        try {
+            localStorage.setItem(BUS_FAVORITES_KEY, JSON.stringify(slugs));
+        } catch {
+            // sessizce geç
+        }
     },
 
     async prefetchDailySchedule(): Promise<void> {
-        const cached = this.getCachedSchedule();
-        if (cached) return;
+        const cached = this.getCachedLines();
+        if (cached && cached.lines.length > 0) return;
         try {
-            await this.getSchedule();
+            await this.getLines();
         } catch {
             // Prefetch hataları kullanıcı akışını engellememeli.
         }
-    }
+    },
 };

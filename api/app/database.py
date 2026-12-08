@@ -56,7 +56,7 @@ def get_db():
 def create_tables():
     """Tüm tabloları oluştur"""
     # Modelleri import et ki Base onları tanısın
-    from app.models import user, course, calendar_task, home_note, meal_state  # noqa
+    from app.models import user, course, calendar_task, home_note, meal_state, bus_state  # noqa
     Base.metadata.create_all(bind=engine)
     ensure_user_full_name_column()
     print("[OK] Database tablolari basariyla olusturuldu")
