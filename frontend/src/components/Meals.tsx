@@ -1,33 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import '../styles/Meals.css';
-import { octKykData, octOsemData } from '../data/octoberMenus';
+import { mealService, type KykDay, type OsemDay } from '../services/mealService';
 
-interface MealItem {
-    name: string;
-    calories?: number | null;
-}
-
-interface KykDay {
-    date: string;
-    dateRaw?: string;
-    breakfast: MealItem[];
-    dinner: MealItem[];
-    total_calories_breakfast?: number | null;
-    total_calories_dinner?: number | null;
-    isToday?: boolean;
-    isError?: boolean;
-    errorMessage?: string;
-}
-
-interface OsemDay {
-    date: string;
-    dateRaw: string;
-    menu: MealItem[];
-    total_calories?: number | null;
-    isToday?: boolean;
-}
-
-
+const formatTotalCalories = (value?: number | string | null): string | null => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'number') {
+        return value > 0 ? `${value} kcal` : null;
+    }
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === '0') return null;
+    return /kcal$/i.test(trimmed) ? trimmed : `${trimmed} kcal`;
+};
 
 export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onToggle?: () => void } = {}) => {
     const [activeTab, setActiveTab] = useState<'osem' | 'kyk'>('osem');
@@ -43,13 +26,11 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     const isOpen = propIsOpen !== undefined ? propIsOpen : localOpen;
     const handleToggle = onToggle ?? (() => setLocalOpen(prev => !prev));
 
-
-
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
-    const OSEM_CACHE_KEY = 'meals_osem_cache_v2';
-    const KYK_CACHE_KEY = `meals_kyk_cache_v1_${year}_${month}`;
+    const OSEM_CACHE_KEY = `meals_osem_cache_v3_${year}_${month}`;
+    const KYK_CACHE_KEY = `meals_kyk_cache_v2_${year}_${month}`;
 
     const getCachedData = <T,>(key: string): T | null => {
         try {
@@ -67,14 +48,17 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     };
 
     const setCachedData = <T,>(key: string, data: T) => {
-        // Gün sonuna kadar tut: gün içi hızlı açılış sağlar, ertesi gün otomatik yenilenir.
-        const midnight = new Date();
-        midnight.setHours(24, 0, 0, 0);
-        const payload = {
-            data,
-            expiresAt: midnight.getTime(),
-        };
-        localStorage.setItem(key, JSON.stringify(payload));
+        try {
+            const midnight = new Date();
+            midnight.setHours(24, 0, 0, 0);
+            const payload = {
+                data,
+                expiresAt: midnight.getTime(),
+            };
+            localStorage.setItem(key, JSON.stringify(payload));
+        } catch {
+            // localStorage erişilemiyorsa sessizce devam et
+        }
     };
 
     const isOsemClosedDay = (day: OsemDay) => {
@@ -106,16 +90,16 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
         const day = Number(parts[0]);
         const monthKey = parts[1]
             .toLowerCase()
-            .replace('ş', 's')
-            .replace('ı', 'i')
-            .replace('ğ', 'g')
-            .replace('ü', 'u')
-            .replace('ö', 'o')
-            .replace('ç', 'c');
-        const month = months[monthKey];
-        const year = Number(parts[2]);
-        if (!day || month === undefined || !year) return null;
-        return new Date(year, month, day);
+            .replace(/ş/g, 's')
+            .replace(/ı/g, 'i')
+            .replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u')
+            .replace(/ö/g, 'o')
+            .replace(/ç/g, 'c');
+        const parsedMonth = months[monthKey];
+        const parsedYear = Number(parts[2]);
+        if (!day || parsedMonth === undefined || !parsedYear) return null;
+        return new Date(parsedYear, parsedMonth, day);
     };
 
     const getTargetDate = () => {
@@ -125,6 +109,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     };
 
     const pickDefaultIndex = <T extends { dateRaw?: string; date: string; isToday?: boolean }>(days: T[]) => {
+        if (days.length === 0) return 0;
         const target = getTargetDate();
         const todayIdx = days.findIndex((d) => {
             const dt = parseDate(d.dateRaw, d.date);
@@ -166,12 +151,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     };
 
     const fetchOsemData = useCallback(async () => {
-        return octOsemData;
+        return mealService.getOsemMeals();
     }, []);
 
     const fetchKykData = useCallback(async () => {
-        return octKykData;
-    }, []);
+        return mealService.getKykMeals(year, month);
+    }, [year, month]);
 
     useEffect(() => {
         // 1) Varsa cache'i anında göster
@@ -196,10 +181,14 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
             setOsemError(null);
             try {
                 const osem = await fetchOsemData();
-                const filtered = (osem as OsemDay[]).filter((day) => !isOsemClosedDay(day));
+                const filtered = osem.filter((day) => !isOsemClosedDay(day));
                 setOsemData(filtered);
                 setDefaultOsemIndex(filtered);
-                setCachedData(OSEM_CACHE_KEY, filtered);
+                if (filtered.length > 0) {
+                    setCachedData(OSEM_CACHE_KEY, filtered);
+                } else {
+                    localStorage.removeItem(OSEM_CACHE_KEY);
+                }
             } catch (err) {
                 console.error(err);
                 if (!cachedOsem) setOsemError('ÖSEM verisi çekilemedi');
@@ -215,7 +204,11 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                 const kyk = await fetchKykData();
                 setKykData(kyk);
                 setDefaultKykIndex(kyk);
-                setCachedData(KYK_CACHE_KEY, kyk);
+                if (kyk.length > 0) {
+                    setCachedData(KYK_CACHE_KEY, kyk);
+                } else {
+                    localStorage.removeItem(KYK_CACHE_KEY);
+                }
             } catch (err) {
                 console.error(err);
                 if (!cachedKyk) setKykError('KYK verisi çekilemedi');
@@ -225,10 +218,14 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
         };
 
         void Promise.all([refreshOsem(), refreshKyk()]);
-    }, [fetchOsemData, fetchKykData]);
+    }, [fetchOsemData, fetchKykData, OSEM_CACHE_KEY, KYK_CACHE_KEY]);
 
     const currentOsemDay = osemData[selectedOsemIndex];
     const currentKykDay = kykData[selectedKykIndex];
+
+    const osemTotalCal = formatTotalCalories(currentOsemDay?.total_calories);
+    const kykBreakfastTotalCal = formatTotalCalories(currentKykDay?.total_calories_breakfast);
+    const kykDinnerTotalCal = formatTotalCalories(currentKykDay?.total_calories_dinner);
 
     // ÖSEM navigasyon
     const goToPrevOsem = () => {
@@ -270,7 +267,6 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                     </button>
                 </div>
 
-
                 {/* İçerik */}
                 {activeTab === 'osem' && loadingOsem && !currentOsemDay ? (
                     <div className="loading-indicator">
@@ -302,7 +298,6 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             <button className="nav-btn" onClick={goToNextOsem}>▶</button>
                         </div>
 
-
                         {/* Menü */}
                         <div className="meal-column single">
                             <h3>Öğle Yemeği</h3>
@@ -310,12 +305,14 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                                 {currentOsemDay.menu.map((m, i) => (
                                     <div key={i} className="meal-row">
                                         <span className="meal-name">{m.name}</span>
-                                        {m.calories && <span className="cal">{m.calories} kcal</span>}
+                                        {m.calories != null && m.calories > 0 && (
+                                            <span className="cal">{m.calories} kcal</span>
+                                        )}
                                     </div>
                                 ))}
                             </div>
-                            {currentOsemDay.total_calories && (
-                                <div className="total-cal">Toplam: {currentOsemDay.total_calories} kcal</div>
+                            {osemTotalCal && (
+                                <div className="total-cal">Toplam: {osemTotalCal}</div>
                             )}
                             <div className="meal-note">Açık saatler: 11:30-14:00 ve 16:00-18:30</div>
                             <a
@@ -340,47 +337,59 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             <button className="nav-btn" onClick={goToNextKyk}>▶</button>
                         </div>
 
-                        {/* Kahvaltı — puanlama + menü */}
+                        {/* Kahvaltı */}
                         <div className="kyk-meal-section">
-                            
                             <div className="meal-column">
                                 <h3>Kahvaltı</h3>
-                                <div className="meal-items">
-                                    {currentKykDay.breakfast.map((m, i) => (
-                                        <div key={i} className="meal-row">
-                                            <span className="meal-name">{m.name}</span>
-                                            {m.calories && <span className="cal">{m.calories} kcal</span>}
-                                        </div>
-                                    ))}
-                                </div>
-                                {currentKykDay.total_calories_breakfast && (
-                                    <div className="total-cal">Toplam: {currentKykDay.total_calories_breakfast} kcal</div>
+                                {currentKykDay.breakfast.length > 0 ? (
+                                    <div className="meal-items">
+                                        {currentKykDay.breakfast.map((m, i) => (
+                                            <div key={i} className="meal-row">
+                                                <span className="meal-name">{m.name}</span>
+                                                {m.calories != null && m.calories > 0 && (
+                                                    <span className="cal">{m.calories} kcal</span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="meal-note">Kahvaltı menüsü bulunamadı</div>
+                                )}
+                                {kykBreakfastTotalCal && (
+                                    <div className="total-cal">Toplam: {kykBreakfastTotalCal}</div>
                                 )}
                             </div>
                         </div>
 
-                        {/* Akşam — puanlama + menü */}
+                        {/* Akşam Yemeği */}
                         <div className="kyk-meal-section">
-                            
                             <div className="meal-column">
                                 <h3>Akşam Yemeği</h3>
-                                <div className="meal-items">
-                                    {currentKykDay.dinner.map((m, i) => (
-                                        <div key={i} className="meal-row">
-                                            <span className="meal-name">{m.name}</span>
-                                            {m.calories && <span className="cal">{m.calories} kcal</span>}
-                                        </div>
-                                    ))}
-                                </div>
-                                {currentKykDay.total_calories_dinner && (
-                                    <div className="total-cal">Toplam: {currentKykDay.total_calories_dinner} kcal</div>
+                                {currentKykDay.dinner.length > 0 ? (
+                                    <div className="meal-items">
+                                        {currentKykDay.dinner.map((m, i) => (
+                                            <div key={i} className="meal-row">
+                                                <span className="meal-name">{m.name}</span>
+                                                {m.calories != null && m.calories > 0 && (
+                                                    <span className="cal">{m.calories} kcal</span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="meal-note">Akşam yemeği menüsü bulunamadı</div>
+                                )}
+                                {kykDinnerTotalCal && (
+                                    <div className="total-cal">Toplam: {kykDinnerTotalCal}</div>
                                 )}
                             </div>
                         </div>
                     </div>
                 ) : activeTab === 'osem' ? (
-                    <div className="error-message">Menü bulunamadı</div>
-                ) : null}
+                    <div className="error-message">Güncel ÖSEM yemek menüsü bulunamadı</div>
+                ) : (
+                    <div className="error-message">Bu ay için Çanakkale KYK yemek menüsü henüz yayınlanmadı</div>
+                )}
             </div>
         </div>
     );
