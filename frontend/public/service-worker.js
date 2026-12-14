@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v9";
+const CACHE_VERSION = "v10";
 const STATIC_CACHE = `portal-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `portal-runtime-${CACHE_VERSION}`;
 const API_CACHE = `portal-api-${CACHE_VERSION}`;
@@ -124,7 +124,21 @@ self.addEventListener("fetch", (event) => {
   if (isPublicApiRequest(requestUrl, request)) {
     event.respondWith(
       fetchWithTimeout(request, 3500)
-        .then((response) => {
+        .then(async (response) => {
+          if (requestUrl.pathname.startsWith("/meals/") && response.ok) {
+            try {
+              const bodyText = await response.clone().text();
+              if (bodyText.trim() === "[]") {
+                const cached = await caches.match(request);
+                if (cached) {
+                  return cached;
+                }
+                return response;
+              }
+            } catch {
+              // gövde okunamazsa normal akışa devam et
+            }
+          }
           cacheResponse(API_CACHE, request, response);
           return response;
         })

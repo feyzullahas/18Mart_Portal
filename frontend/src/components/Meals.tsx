@@ -3,6 +3,9 @@ import '../styles/Meals.css';
 import { mealService, type KykDay, type OsemDay } from '../services/mealService';
 import { GlassSkeleton } from './GlassSkeleton';
 
+const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v1';
+const SKS_MEAL_URL = 'https://sks.comu.edu.tr/tr/sayfa/yemek-listesi-65.html';
+
 const formatTotalCalories = (value?: number | string | null): string | null => {
     if (value === null || value === undefined) return null;
     if (typeof value === 'number') {
@@ -57,6 +60,25 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                 expiresAt: midnight.getTime(),
             };
             localStorage.setItem(key, JSON.stringify(payload));
+        } catch {
+            // localStorage erişilemiyorsa sessizce devam et
+        }
+    };
+
+    const getPersistentCache = <T,>(key: string): T | null => {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw) as { data: T };
+            return parsed?.data ?? null;
+        } catch {
+            return null;
+        }
+    };
+
+    const setPersistentCache = <T,>(key: string, data: T) => {
+        try {
+            localStorage.setItem(key, JSON.stringify({ data, savedAt: Date.now() }));
         } catch {
             // localStorage erişilemiyorsa sessizce devam et
         }
@@ -159,13 +181,55 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
         return mealService.getKykMeals(year, month);
     }, [year, month]);
 
+    const refreshOsem = useCallback(async (fallbackData: OsemDay[] | null = null) => {
+        if (!fallbackData || fallbackData.length === 0) {
+            setLoadingOsem(true);
+        }
+        setOsemError(null);
+        try {
+            const osem = await fetchOsemData();
+            const filtered = osem.filter((day) => !isOsemClosedDay(day));
+            if (filtered.length > 0) {
+                setOsemData(filtered);
+                setSelectedOsemIndex(pickDefaultIndex(filtered));
+                setCachedData(OSEM_CACHE_KEY, filtered);
+                setPersistentCache(OSEM_LAST_GOOD_KEY, filtered);
+            } else if (fallbackData && fallbackData.length > 0) {
+                // Boş yanıtta mevcut önbelleği asla silme
+                setOsemData(fallbackData);
+                setSelectedOsemIndex(pickDefaultIndex(fallbackData));
+            } else {
+                setOsemData([]);
+                setSelectedOsemIndex(0);
+            }
+        } catch (err) {
+            console.error(err);
+            if (!fallbackData || fallbackData.length === 0) {
+                setOsemError('ÖSEM verisi çekilemedi');
+            }
+        } finally {
+            setLoadingOsem(false);
+        }
+    }, [fetchOsemData, OSEM_CACHE_KEY]);
+
+    const retryOsem = useCallback(() => {
+        const cached =
+            getCachedData<OsemDay[]>(OSEM_CACHE_KEY) ||
+            getPersistentCache<OsemDay[]>(OSEM_LAST_GOOD_KEY);
+        const fallback = osemData.length > 0 ? osemData : cached;
+        void refreshOsem(fallback && fallback.length > 0 ? fallback : null);
+    }, [refreshOsem, osemData, OSEM_CACHE_KEY]);
+
     useEffect(() => {
-        // 1) Varsa cache'i anında göster
-        const cachedOsem = getCachedData<OsemDay[]>(OSEM_CACHE_KEY);
+        // 1) Varsa cache'i anında göster (günlük yoksa son başarılı ÖSEM önbelleğini kullan)
+        const dailyOsem = getCachedData<OsemDay[]>(OSEM_CACHE_KEY);
+        const lastGoodOsem = getPersistentCache<OsemDay[]>(OSEM_LAST_GOOD_KEY);
+        const rawOsemFallback = (dailyOsem && dailyOsem.length > 0) ? dailyOsem : lastGoodOsem;
+        const cachedOsem = rawOsemFallback ? rawOsemFallback.filter((day) => !isOsemClosedDay(day)) : null;
+
         if (cachedOsem && cachedOsem.length > 0) {
-            const filtered = cachedOsem.filter((day) => !isOsemClosedDay(day));
-            setOsemData(filtered);
-            setDefaultOsemIndex(filtered);
+            setOsemData(cachedOsem);
+            setDefaultOsemIndex(cachedOsem);
             setLoadingOsem(false);
         }
 
@@ -176,39 +240,20 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
             setLoadingKyk(false);
         }
 
-        // 2) Arka planda güncel veriyi çek (stale-while-revalidate)
-        const refreshOsem = async () => {
-            if (!cachedOsem) setLoadingOsem(true);
-            setOsemError(null);
-            try {
-                const osem = await fetchOsemData();
-                const filtered = osem.filter((day) => !isOsemClosedDay(day));
-                setOsemData(filtered);
-                setDefaultOsemIndex(filtered);
-                if (filtered.length > 0) {
-                    setCachedData(OSEM_CACHE_KEY, filtered);
-                } else {
-                    localStorage.removeItem(OSEM_CACHE_KEY);
-                }
-            } catch (err) {
-                console.error(err);
-                if (!cachedOsem) setOsemError('ÖSEM verisi çekilemedi');
-            } finally {
-                setLoadingOsem(false);
-            }
-        };
-
         const refreshKyk = async () => {
             if (!cachedKyk) setLoadingKyk(true);
             setKykError(null);
             try {
                 const kyk = await fetchKykData();
-                setKykData(kyk);
-                setDefaultKykIndex(kyk);
                 if (kyk.length > 0) {
+                    setKykData(kyk);
+                    setDefaultKykIndex(kyk);
                     setCachedData(KYK_CACHE_KEY, kyk);
+                } else if (cachedKyk && cachedKyk.length > 0) {
+                    setKykData(cachedKyk);
+                    setDefaultKykIndex(cachedKyk);
                 } else {
-                    localStorage.removeItem(KYK_CACHE_KEY);
+                    setKykData([]);
                 }
             } catch (err) {
                 console.error(err);
@@ -218,11 +263,25 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
             }
         };
 
-        void Promise.all([refreshOsem(), refreshKyk()]);
-    }, [fetchOsemData, fetchKykData, OSEM_CACHE_KEY, KYK_CACHE_KEY]);
+        void Promise.all([refreshOsem(cachedOsem), refreshKyk()]);
+    }, [refreshOsem, fetchKykData, OSEM_CACHE_KEY, KYK_CACHE_KEY]);
 
     const currentOsemDay = osemData[selectedOsemIndex];
     const currentKykDay = kykData[selectedKykIndex];
+
+    const todayLocal = new Date();
+    const dayOfWeek = todayLocal.getDay();
+    const todayIso = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, '0')}-${String(todayLocal.getDate()).padStart(2, '0')}`;
+    const latestOsemDate = osemData.reduce(
+        (max, d) => (d.dateRaw && d.dateRaw > max ? d.dateRaw : max),
+        ''
+    );
+    const isOsemOutdatedOnWeekday =
+        dayOfWeek >= 1 &&
+        dayOfWeek <= 5 &&
+        osemData.length > 0 &&
+        Boolean(latestOsemDate) &&
+        latestOsemDate < todayIso;
 
     const osemTotalCal = formatTotalCalories(currentOsemDay?.total_calories);
     const kykBreakfastTotalCal = formatTotalCalories(currentKykDay?.total_calories_breakfast);
@@ -274,7 +333,22 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                 ) : activeTab === 'kyk' && loadingKyk && !currentKykDay ? (
                     <GlassSkeleton variant="meals" />
                 ) : activeTab === 'osem' && osemError && !currentOsemDay ? (
-                    <div className="error-message">{osemError}</div>
+                    <div className="osem-empty-state">
+                        <p>{osemError}</p>
+                        <div className="osem-empty-actions">
+                            <button type="button" className="osem-retry-btn" onClick={retryOsem}>
+                                Tekrar Dene
+                            </button>
+                            <a
+                                href={SKS_MEAL_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="osem-source-link"
+                            >
+                                SKS Yemek Listesi ↗
+                            </a>
+                        </div>
+                    </div>
                 ) : activeTab === 'kyk' && kykData.length === 1 && kykData[0].isError ? (
                     <div className="error-message" style={{ padding: '20px' }}>
                         {kykData[0].errorMessage}
@@ -294,6 +368,20 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             </div>
                             <button className="nav-btn" onClick={goToNextOsem}>▶</button>
                         </div>
+
+                        {isOsemOutdatedOnWeekday && (
+                            <div className="osem-stale-note">
+                                <span>Güncel hafta menüsü henüz yüklenmedi — en son yayınlanan menü gösteriliyor.</span>
+                                <a
+                                    href={SKS_MEAL_URL}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="osem-source-link"
+                                >
+                                    SKS Yemek Listesi ↗
+                                </a>
+                            </div>
+                        )}
 
                         {/* Menü */}
                         <div className="meal-column single">
@@ -383,7 +471,22 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                         </div>
                     </div>
                 ) : activeTab === 'osem' ? (
-                    <div className="error-message">Güncel ÖSEM yemek menüsü bulunamadı</div>
+                    <div className="osem-empty-state">
+                        <p>Güncel ÖSEM yemek menüsü şu an alınamıyor.</p>
+                        <div className="osem-empty-actions">
+                            <button type="button" className="osem-retry-btn" onClick={retryOsem}>
+                                Tekrar Dene
+                            </button>
+                            <a
+                                href={SKS_MEAL_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="osem-source-link"
+                            >
+                                SKS Yemek Listesi ↗
+                            </a>
+                        </div>
+                    </div>
                 ) : (
                     <div className="error-message">Bu ay için Çanakkale KYK yemek menüsü henüz yayınlanmadı</div>
                 )}
