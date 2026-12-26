@@ -34,7 +34,7 @@
 }
 
 .meals-card .card-content.open {
-    max-height: 2000px;
+    max-height: 3500px;
     opacity: 1;
     padding-top: 20px;
 }
@@ -189,6 +189,111 @@
     margin: 0 0 15px 0;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border-color);
+}
+
+/* Al Götür Menüsü */
+.takeaway-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.takeaway-header h3 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.takeaway-count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.12);
+    color: var(--accent-color);
+    white-space: nowrap;
+}
+
+.takeaway-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.takeaway-option-card {
+    background: var(--item-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.takeaway-option-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.takeaway-code-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.14);
+    color: var(--accent-color);
+    white-space: nowrap;
+}
+
+.takeaway-option-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.takeaway-option-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.takeaway-item-row {
+    position: relative;
+    padding-left: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.takeaway-item-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    opacity: 0.6;
+}
+
+.takeaway-item-row.primary {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.takeaway-item-row.primary::before {
+    background: var(--accent-color);
+    opacity: 1;
 }
 
 .meal-items {
@@ -441,6 +546,12 @@
     .cal {
         font-size: 11px;
         padding: 3px 6px;
+    }
+}
+
+@media screen and (max-width: 760px) {
+    .takeaway-options-grid {
+        grid-template-columns: 1fr;
     }
 }
 

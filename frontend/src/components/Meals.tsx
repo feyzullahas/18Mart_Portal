@@ -34,7 +34,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
     const OSEM_CACHE_KEY = `meals_osem_cache_v3_${year}_${month}`;
-    const KYK_CACHE_KEY = `meals_kyk_cache_v2_${year}_${month}`;
+    const KYK_CACHE_KEY = `meals_kyk_cache_v3_${year}_${month}`;
 
     const getCachedData = <T,>(key: string): T | null => {
         try {
@@ -466,6 +466,44 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                                 )}
                                 {kykDinnerTotalCal && (
                                     <div className="total-cal">Toplam: {kykDinnerTotalCal}</div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Al Götür Menüsü */}
+                        <div className="kyk-meal-section kyk-takeaway-section">
+                            <div className="meal-column takeaway-column">
+                                <div className="takeaway-header">
+                                    <h3>Al Götür Menüsü</h3>
+                                    {currentKykDay.takeaway && currentKykDay.takeaway.length > 0 && (
+                                        <span className="takeaway-count-badge">
+                                            {currentKykDay.takeaway.length} Seçenek
+                                        </span>
+                                    )}
+                                </div>
+                                {currentKykDay.takeaway && currentKykDay.takeaway.length > 0 ? (
+                                    <div className="takeaway-options-grid">
+                                        {currentKykDay.takeaway.map((option, optIdx) => (
+                                            <div key={`${option.code}-${optIdx}`} className="takeaway-option-card">
+                                                <div className="takeaway-option-header">
+                                                    <span className="takeaway-code-badge">{option.code}</span>
+                                                    <span className="takeaway-option-title">{option.title}</span>
+                                                </div>
+                                                <ul className="takeaway-option-items">
+                                                    {option.items.map((item, itemIdx) => (
+                                                        <li
+                                                            key={itemIdx}
+                                                            className={`takeaway-item-row ${itemIdx === 0 ? 'primary' : ''}`}
+                                                        >
+                                                            {item}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="meal-note">Bu gün için Al Götür menüsü henüz eklenmedi</div>
                                 )}
                             </div>
                         </div>

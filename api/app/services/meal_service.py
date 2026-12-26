@@ -12,6 +12,7 @@ import httpx
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
+from app.data.kyk_takeaway_menus import get_kyk_takeaway_for_date, get_kyk_takeaway_month_map
 from app.database import Base, SessionLocal, engine
 from app.models.meal_state import MealCache
 
@@ -787,6 +788,40 @@ class MealService:
         today = get_tr_now().strftime("%Y-%m-%d")
         return [{**day, "isToday": day.get("dateRaw") == today} for day in days]
 
+    def _enrich_kyk_days(self, days: List[Dict], year: int, month: int) -> List[Dict]:
+        days_by_date: Dict[str, Dict] = {}
+        for day in days or []:
+            if not isinstance(day, dict):
+                continue
+            date_raw = str(day.get("dateRaw") or "").strip()
+            if not date_raw:
+                continue
+            days_by_date[date_raw] = {
+                **day,
+                "takeaway": get_kyk_takeaway_for_date(date_raw),
+            }
+
+        month_takeaway = get_kyk_takeaway_month_map(year, month)
+        for date_raw, options in month_takeaway.items():
+            if date_raw in days_by_date:
+                continue
+            try:
+                dt = datetime.strptime(date_raw, "%Y-%m-%d")
+            except ValueError:
+                continue
+            days_by_date[date_raw] = {
+                "date": _format_tr_date(dt),
+                "dateRaw": date_raw,
+                "breakfast": [],
+                "dinner": [],
+                "total_calories_breakfast": None,
+                "total_calories_dinner": None,
+                "takeaway": options,
+            }
+
+        ordered = [days_by_date[k] for k in sorted(days_by_date.keys())]
+        return self._mark_today(ordered)
+
     def _read_best_osem_stale(self) -> Optional[List[Dict]]:
         for key in (OSEM_CACHE_KEY, OSEM_LEGACY_CACHE_KEY):
             data = self._read_cache(key, allow_stale=True)
@@ -1055,13 +1090,13 @@ class MealService:
         # kykyemek.com yalnızca [-2, 0] ay kaydırmasına izin verir; aralık dışı istek göndermiyoruz.
         month_shift = (year - now.year) * 12 + (month - now.month)
         if month_shift < -2 or month_shift > 0:
-            return []
+            return self._enrich_kyk_days([], year, month)
 
         cache_key = f"kyk_canakkale_v1_{year:04d}-{month:02d}"
         if not force_refresh:
             cached = self._read_cache(cache_key)
             if cached is not None:
-                return self._mark_today(cached)
+                return self._enrich_kyk_days(cached, year, month)
 
         try:
             days, missing_reason = await self._fetch_kyk_live(year, month, month_shift)
@@ -1080,7 +1115,7 @@ class MealService:
                 else:
                     ttl = CACHE_TTL_KYK_PARTIAL_SECONDS
                 self._write_cache(cache_key, days, ttl)
-                return self._mark_today(days)
+                return self._enrich_kyk_days(days, year, month)
 
             is_http_error = bool(missing_reason and "HTTP" in missing_reason)
             # Bu ay için önceki başarılı bir cache varsa geçici erişim hatasında onu koru
@@ -1088,19 +1123,19 @@ class MealService:
                 stale = self._read_cache(cache_key, allow_stale=True)
                 if stale:
                     logger.warning("kykyemek.com geçici hata (%s), son önbellek kullanılıyor.", missing_reason)
-                    return self._mark_today(stale)
+                    return self._enrich_kyk_days(stale, year, month)
                 self._write_cache(cache_key, [], CACHE_TTL_ERROR_SECONDS)
-                return []
+                return self._enrich_kyk_days([], year, month)
 
             self._write_cache(cache_key, [], CACHE_TTL_KYK_EMPTY_SECONDS)
-            return []
+            return self._enrich_kyk_days([], year, month)
         except Exception as exc:
             logger.error("KYK menüsü çekilirken hata oluştu: %s", exc)
             stale = self._read_cache(cache_key, allow_stale=True)
             if stale:
-                return self._mark_today(stale)
+                return self._enrich_kyk_days(stale, year, month)
             self._write_cache(cache_key, [], CACHE_TTL_ERROR_SECONDS)
-            return []
+            return self._enrich_kyk_days([], year, month)
 
 
 meal_service = MealService()

@@ -918,9 +918,31 @@
         margin-bottom: 4px;
     }
 
+    .portal-app .kyk-section .kyk-takeaway-section {
+        grid-column: 1 / -1;
+    }
+
     .portal-app .kyk-meal-section {
         margin-bottom: 0;
     }
+}
+
+.portal-app .takeaway-option-card {
+    background: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: var(--radius-inner);
+}
+
+.portal-app .takeaway-code-badge,
+.portal-app .takeaway-count-badge {
+    background: color-mix(in srgb, var(--portal-primary) 14%, transparent);
+    color: var(--portal-primary);
+}
+
+:root[data-theme='dark'] .portal-app .takeaway-code-badge,
+:root[data-theme='dark'] .portal-app .takeaway-count-badge {
+    background: rgba(79, 148, 255, 0.18);
+    color: #93c5fd;
 }
 
 /* Bus Glass Cards & 2-Column Lines Grid on Tablet & Desktop */

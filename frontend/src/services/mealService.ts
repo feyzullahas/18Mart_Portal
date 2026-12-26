@@ -13,11 +13,18 @@ export interface OsemDay {
     isToday?: boolean;
 }
 
+export interface KykTakeawayOption {
+    code: string;
+    title: string;
+    items: string[];
+}
+
 export interface KykDay {
     date: string;
     dateRaw?: string;
     breakfast: MealItem[];
     dinner: MealItem[];
+    takeaway?: KykTakeawayOption[];
     total_calories_breakfast?: number | string | null;
     total_calories_dinner?: number | string | null;
     isToday?: boolean;
