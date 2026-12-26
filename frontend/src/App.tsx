@@ -12,7 +12,7 @@ import { InstallToast, useInstallPrompt } from './components/InstallPrompt';
 import { UserMenu } from './components/UserMenu';
 import { ProfileSettings } from './components/ProfileSettings';
 import { GlassSkeleton } from './components/GlassSkeleton';
-import { weatherService } from './services/weatherService';
+import { mealService } from './services/mealService';
 import { busService } from './services/busService';
 import { FiHome, FiCalendar, FiBookOpen } from 'react-icons/fi';
 import { MdRestaurantMenu } from 'react-icons/md';
@@ -34,7 +34,6 @@ const AppContent = () => {
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [activePage, setActivePage] = useState<PortalPage>('home');
     const [calendarOpenToken, setCalendarOpenToken] = useState(0);
-    const [isBootstrapping, setIsBootstrapping] = useState(true);
     const [closeTopMenuToken, setCloseTopMenuToken] = useState(0);
     const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
     const [isOffline, setIsOffline] = useState(() =>
@@ -115,16 +114,6 @@ const AppContent = () => {
     useEffect(() => {
         if (isLoading) return;
 
-        let cancelled = false;
-
-        const getApiBaseUrl = () => {
-            const envApiUrl = import.meta.env.VITE_API_URL;
-            if (envApiUrl) {
-                return envApiUrl.replace(/\/$/, '');
-            }
-            return import.meta.env.DEV ? 'http://localhost:8000' : 'https://18-mart-portal-4orl.vercel.app';
-        };
-
         const getCachedData = <T,>(key: string): T | null => {
             try {
                 const raw = localStorage.getItem(key);
@@ -152,95 +141,30 @@ const AppContent = () => {
             );
         };
 
-        const prefetchMeals = async () => {
+        const prefetchMeals = () => {
             const now = new Date();
             const year = now.getFullYear();
             const month = now.getMonth() + 1;
-            const osemKey = 'meals_osem_cache_v3';
+            const osemKey = `meals_osem_cache_v3_${year}_${month}`;
             const kykKey = `meals_kyk_cache_v3_${year}_${month}`;
-            const apiUrl = getApiBaseUrl();
-
-            const cachedOsem = getCachedData<unknown[]>(osemKey);
-            const cachedKyk = getCachedData<unknown[]>(kykKey);
-
-            const requests: Promise<void>[] = [];
-
-            if (!cachedOsem) {
-                requests.push(
-                    fetch(`${apiUrl}/meals/osem`)
-                        .then((res) => {
-                            if (!res.ok) throw new Error('ÖSEM prefetch başarısız');
-                            return res.json();
-                        })
-                        .then((data) => {
-                            setDailyCache(osemKey, data);
-                        })
-                        .catch(() => {
-                            // Sessiz geç: prefetch başarısızlığı UI'ı bloklamamalı.
-                        })
-                );
+            if (!getCachedData<unknown[]>(osemKey)?.length) {
+                void mealService.getOsemMeals().then(data => {
+                    if (data.length) setDailyCache(osemKey, data);
+                }).catch(() => {});
             }
-
-            if (!cachedKyk) {
-                requests.push(
-                    fetch(`${apiUrl}/meals/kyk?year=${year}&month=${month}`)
-                        .then((res) => {
-                            if (!res.ok) throw new Error('KYK prefetch başarısız');
-                            return res.json();
-                        })
-                        .then((data) => {
-                            setDailyCache(kykKey, data);
-                        })
-                        .catch(() => {
-                            // Sessiz geç: prefetch başarısızlığı UI'ı bloklamamalı.
-                        })
-                );
-            }
-
-            if (requests.length > 0) {
-                await Promise.all(requests);
+            if (!getCachedData<unknown[]>(kykKey)?.length) {
+                void mealService.getKykMeals(year, month).then(data => {
+                    if (data.length) setDailyCache(kykKey, data);
+                }).catch(() => {});
             }
         };
 
-        const withTimeout = <T,>(promise: Promise<T>, timeoutMs: number): Promise<T | null> => {
-            return new Promise((resolve) => {
-                const timer = window.setTimeout(() => resolve(null), timeoutMs);
-                promise
-                    .then((result) => {
-                        clearTimeout(timer);
-                        resolve(result);
-                    })
-                    .catch(() => {
-                        clearTimeout(timer);
-                        resolve(null);
-                    });
-            });
-        };
-
-        const bootstrap = async () => {
-            // İlk girişte verileri paralel ısıt; süreyi kısa tut.
-            await withTimeout(
-                Promise.allSettled([
-                    weatherService.prefetchDailyWeather(),
-                    busService.prefetchDailySchedule(),
-                    prefetchMeals(),
-                ]),
-                2500
-            );
-
-            if (!cancelled) {
-                setIsBootstrapping(false);
-            }
-        };
-
-        void bootstrap();
-
-        return () => {
-            cancelled = true;
-        };
+        // Weather owns its own refresh. Keep offline data warm without blocking navigation.
+        void busService.prefetchDailySchedule();
+        void prefetchMeals();
     }, [isLoading]);
 
-    if (isLoading || isBootstrapping) {
+    if (isLoading) {
         return (
             <div className="portal-app portal-app-loading">
                 <GlassSkeleton variant="boot" />

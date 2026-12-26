@@ -1,3 +1,5 @@
+import { shareRequest } from './shareRequest';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://18-mart-portal-4orl.vercel.app';
 
 export interface MealItem {
@@ -32,11 +34,21 @@ export interface KykDay {
     errorMessage?: string;
 }
 
+const loadOsem = shareRequest(async (url): Promise<OsemDay[]> => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('ÖSEM yemekleri alınamadı');
+    return response.json();
+});
+
+const loadKyk = shareRequest(async (url): Promise<KykDay[]> => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('KYK yemekleri alınamadı');
+    return response.json();
+});
+
 export const mealService = {
-    async getOsemMeals(): Promise<OsemDay[]> {
-        const response = await fetch(`${API_BASE_URL}/meals/osem`);
-        if (!response.ok) throw new Error('ÖSEM yemekleri alınamadı');
-        return response.json();
+    getOsemMeals() {
+        return loadOsem(`${API_BASE_URL}/meals/osem`);
     },
 
     async getKykMeals(year?: number, month?: number): Promise<KykDay[]> {
@@ -45,8 +57,6 @@ export const mealService = {
         if (month !== undefined) params.set('month', month.toString());
         const qs = params.toString();
         const url = `${API_BASE_URL}/meals/kyk${qs ? '?' + qs : ''}`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('KYK yemekleri alınamadı');
-        return response.json();
+        return loadKyk(url);
     }
 };

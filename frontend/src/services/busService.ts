@@ -1,3 +1,5 @@
+import { shareRequest } from './shareRequest';
+
 const PROD_API_BASE_URL = 'https://18-mart-portal-4orl.vercel.app';
 const BUS_LINES_CACHE_KEY = 'bus_lines_cache_v1';
 const BUS_DETAIL_CACHE_PREFIX = 'bus_line_detail_v1_';
@@ -117,6 +119,16 @@ const setDailyCachedData = <T,>(key: string, data: T) => {
     }
 };
 
+const fetchLines = shareRequest(async (url): Promise<BusLinesResponse> => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Otobüs hatları alınamadı');
+    const data = (await response.json()) as BusLinesResponse;
+    if (data?.lines?.length > 0) {
+        setDailyCachedData(BUS_LINES_CACHE_KEY, data);
+    }
+    return data;
+});
+
 export const busService = {
     getCachedLines(): BusLinesResponse | null {
         return getCachedData<BusLinesResponse>(BUS_LINES_CACHE_KEY);
@@ -128,13 +140,7 @@ export const busService = {
             if (cached && cached.lines.length > 0) return cached;
         }
         const url = `${API_BASE_URL}/bus/lines${forceRefresh ? '?refresh=true' : ''}`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Otobüs hatları alınamadı');
-        const data = (await response.json()) as BusLinesResponse;
-        if (data?.lines?.length > 0) {
-            setDailyCachedData(BUS_LINES_CACHE_KEY, data);
-        }
-        return data;
+        return fetchLines(url);
     },
 
     getCachedLineDetail(slug: string): BusLineDetail | null {

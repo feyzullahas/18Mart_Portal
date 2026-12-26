@@ -110,7 +110,11 @@ try {
   }
   console.log(results)
   writeFileSync(dir + '/results.json', JSON.stringify(results,null,2))
-  if (reference) assert.equal(results.offline, true)
+  if (reference) {
+    assert.equal(results.offline, true)
+    assert.ok(results.runs.every(r => r.loads === 1 && r.hits <= 5))
+    assert.ok(results.slowMedian < 2000)
+  }
   if (reference) assert.ok(Object.values(results.pixels).every(n => n === 0))
 } finally {
   await browser?.close()
