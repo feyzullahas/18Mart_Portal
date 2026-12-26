@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Weather } from './components/Weather';
-import { Meals } from './components/Meals';
-import { Bus } from './components/Bus';
-import { Calendar } from './components/Calendar';
-import { Schedule } from './components/Schedule';
+// Keep global page styles in their original cascade order.
+import './styles/Meals.css';
+import './styles/Bus.css';
+import './styles/Calendar.css';
+import './styles/Schedule.css';
 import { Auth } from './components/Auth';
 import { HomeNotes } from './components/HomeNotes';
 import { InstallToast, useInstallPrompt } from './components/InstallPrompt';
 import { UserMenu } from './components/UserMenu';
-import { ProfileSettings } from './components/ProfileSettings';
+import './styles/ProfileSettings.css';
 import { GlassSkeleton } from './components/GlassSkeleton';
 import { mealService } from './services/mealService';
 import { busService } from './services/busService';
@@ -19,6 +20,26 @@ import { MdRestaurantMenu } from 'react-icons/md';
 import { FaBus } from 'react-icons/fa6';
 import { type IconType } from 'react-icons';
 import './App.css';
+
+function PageLoadError() {
+    return (
+        <div role="alert">
+            <p>Sayfa yüklenemedi. Bağlantınızı kontrol edin.</p>
+            <button type="button" onClick={() => window.location.reload()}>Yenile</button>
+        </div>
+    );
+}
+
+const Meals = lazy(() => import('./components/Meals')
+    .then(m => ({ default: m.Meals ?? PageLoadError })).catch(() => ({ default: PageLoadError })));
+const Bus = lazy(() => import('./components/Bus')
+    .then(m => ({ default: m.Bus ?? PageLoadError })).catch(() => ({ default: PageLoadError })));
+const Calendar = lazy(() => import('./components/Calendar')
+    .then(m => ({ default: m.Calendar ?? PageLoadError })).catch(() => ({ default: PageLoadError })));
+const Schedule = lazy(() => import('./components/Schedule')
+    .then(m => ({ default: m.Schedule ?? PageLoadError })).catch(() => ({ default: PageLoadError })));
+const ProfileSettings = lazy(() => import('./components/ProfileSettings')
+    .then(m => ({ default: m.ProfileSettings ?? PageLoadError })).catch(() => ({ default: PageLoadError })));
 
 type PortalPage = 'home' | 'meals' | 'calendar' | 'bus' | 'schedule' | 'profile';
 
@@ -328,7 +349,9 @@ const AppContent = () => {
                 <section className="portal-page-container">
                     <article key={activePage} className="portal-panel portal-panel-single portal-page-enter">
                         {currentPage.title && <h2>{currentPage.title}</h2>}
-                        {currentPage.content}
+                        <Suspense fallback={<GlassSkeleton variant="boot" />}>
+                            {currentPage.content}
+                        </Suspense>
                     </article>
                 </section>
             </main>

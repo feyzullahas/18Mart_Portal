@@ -22,6 +22,7 @@ const fixtures = {
   '/weather/forecast': { hourly: { time: [] }, daily: series },
   '/bus/lines': { lines: [], stops_index: [] },
   '/meals/osem': [{ date, dateRaw: date, menu: [{ name: 'Pilav' }], isToday: true }],
+  '/calendar/list': { calendars: [], sub_calendars: {} },
   '/meals/kyk': []
 }
 let slow = false
@@ -99,6 +100,24 @@ try {
         await p.reload({ waitUntil: 'commit' }).catch(() => {})
         await wait(800)
         results.offline = await p.locator('main h1').isVisible()
+        if (results.offline) {
+          for (const [index, selector] of [[1,'.meals-card'],[2,'.bus-card'],[4,'.calendar-card']]) {
+            await nav.nth(index).click()
+            await p.locator(selector).waitFor()
+          }
+        }
+      }
+      if (width === 390) {
+        await p.evaluate(() => {
+          localStorage.setItem('user', JSON.stringify({ id: 1, fullName: 'Test', email: 't@example.test' }))
+          localStorage.setItem('token', 'test.' + btoa(JSON.stringify({ exp: 4102444800 })) + '.test')
+        })
+        await p.reload()
+        await nav.nth(3).click()
+        await p.locator('.schedule-card').waitFor()
+        await p.locator('.user-button').click()
+        await p.getByText('Profilim').click()
+        await p.locator('.profile-settings').waitFor()
       }
     }
     assert.deepEqual(errors, [])
