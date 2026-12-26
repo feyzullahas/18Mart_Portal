@@ -12,7 +12,6 @@ const APP_SHELL = [
   "/icon-192.png",
   "/icon-512.png",
   "/favicon.png",
-  "/logo.png",
   OFFLINE_URL,
 ];
 
