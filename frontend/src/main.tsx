@@ -26,24 +26,8 @@ createRoot(document.getElementById('root')!).render(
 )
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  // Yeni SW devreye girdiğinde sayfayı otomatik yenile (deploy sonrası)
-  let swRefreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!swRefreshing) {
-      swRefreshing = true;
-      window.location.reload();
-    }
-  });
-
+  // Let updates activate after open tabs close, preserving unsaved edits.
   window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/service-worker.js')
-      .then((registration) => {
-        // Arka planda güncel SW kontrolü yap
-        registration.update().catch(() => undefined);
-      })
-      .catch((error) => {
-        console.error('Service worker registration failed:', error);
-      });
-  });
+    navigator.serviceWorker.register('/service-worker.js').catch(console.error)
+  })
 }

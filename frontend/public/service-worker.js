@@ -1,12 +1,12 @@
-const CACHE_VERSION = "v10";
+const CACHE_VERSION = "v11-__REVISION__";
 const STATIC_CACHE = `portal-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `portal-runtime-${CACHE_VERSION}`;
-const API_CACHE = `portal-api-${CACHE_VERSION}`;
-const FONT_CACHE = `portal-fonts-${CACHE_VERSION}`;
+const API_CACHE = "portal-api-v10";
+const FONT_CACHE = "portal-fonts-v10";
 const OFFLINE_URL = "/offline.html";
 
 const APP_SHELL = [
-  "/",
+  /* BUILD_ASSETS */
   "/index.html",
   "/manifest.json",
   "/icon-192.png",
@@ -70,8 +70,9 @@ const cacheResponse = async (cacheName, request, response) => {
   if (!response || !response.ok) return;
   if (response.type === "opaque") return;
   try {
+    const copy = response.clone();
     const cache = await caches.open(cacheName);
-    await cache.put(request, response.clone());
+    await cache.put(request, copy);
   } catch {
     // sessizce geç
   }
@@ -81,7 +82,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL))
   );
-  self.skipWaiting();
+
 });
 
 self.addEventListener("activate", (event) => {
@@ -90,7 +91,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))
+        Promise.all(keys.filter((k) => /^portal-(static|runtime|api|fonts)-/.test(k) && !keep.has(k)).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
@@ -108,7 +109,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetchWithTimeout(request, 2500)
         .then((response) => {
-          cacheResponse(RUNTIME_CACHE, "/index.html", response);
+          // Offline HTML and its matching bundles are installed as one release.
           return response;
         })
         .catch(() =>
@@ -165,8 +166,10 @@ self.addEventListener("fetch", (event) => {
 
   // 4) Statik Vite dosyaları (/assets/*, ikonlar): Cache-first
   if (shouldCacheStatic(requestUrl, request)) {
+    // Use the install-time request key for immutable build assets (Vary: Origin).
+    const key = APP_SHELL.includes(requestUrl.pathname) ? request.url : request;
     event.respondWith(
-      caches.match(request).then(
+      caches.match(key).then(
         (cached) =>
           cached ||
           fetch(request).then((response) => {

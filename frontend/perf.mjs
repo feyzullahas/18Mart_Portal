@@ -92,7 +92,7 @@ try {
       const nav = p.locator('nav:visible button')
       for (const i of [1,2,3,4,0]) {
         await nav.nth(i).click()
-        await p.locator(['main h1','.meals-card','.bus-card','.portal-lock-action','main h2'][i]).first().waitFor()
+        await p.locator(['main h1','.meals-card','.bus-card','.portal-lock-action','.calendar-card'][i]).first().waitFor()
       }
       if (width === 320) {
         await c.setOffline(true)
@@ -110,6 +110,7 @@ try {
   }
   console.log(results)
   writeFileSync(dir + '/results.json', JSON.stringify(results,null,2))
+  if (reference) assert.equal(results.offline, true)
   if (reference) assert.ok(Object.values(results.pixels).every(n => n === 0))
 } finally {
   await browser?.close()

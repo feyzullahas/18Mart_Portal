@@ -19,30 +19,13 @@
   <title>18 Mart Portal</title>
   <script>
     window.addEventListener('error', function(e) {
-      var isSyntaxError = e.message && (e.message.indexOf('Unexpected token') !== -1 || e.message.indexOf('expected expression') !== -1 || e.message.indexOf('SyntaxError') !== -1);
-      var isScriptError = e.target && e.target.nodeName === 'SCRIPT';
-      if (isSyntaxError || isScriptError) {
-        var reloadKey = 'portal_auto_reload_v2';
-        if (!sessionStorage.getItem(reloadKey)) {
-          sessionStorage.setItem(reloadKey, 'true');
-          console.warn('Gecersiz JS onbellek algilandi, SW temizleniyor ve yenileniyor...');
-          var promises = [];
-          if ('serviceWorker' in navigator) {
-            promises.push(navigator.serviceWorker.getRegistrations().then(function(regs) {
-              return Promise.all(regs.map(function(reg) { return reg.unregister(); }));
-            }).catch(function(){}));
-          }
-          if ('caches' in window) {
-            promises.push(caches.keys().then(function(names) {
-              return Promise.all(names.map(function(name) { return caches.delete(name); }));
-            }).catch(function(){}));
-          }
-          Promise.all(promises).then(function() {
-            window.location.reload();
-          }).catch(function() {
-            setTimeout(function() { window.location.reload(); }, 500);
-          });
-        }
+      // Only recover a broken entry bundle. Optional scripts can fail offline.
+      if (!navigator.onLine || e.target?.type !== 'module' ||
+          !e.target.src?.startsWith(location.origin + '/assets/')) return;
+      var key = 'portal_entry_retry';
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        location.reload();
       }
     }, true);
   </script>
