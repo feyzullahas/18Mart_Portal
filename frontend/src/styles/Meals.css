@@ -629,27 +629,18 @@
     }
 
     .meal-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-    }
-
-    .cal {
-        align-self: flex-end;
-    }
-
-    .osem-section .meal-row {
         flex-direction: row;
         align-items: center;
         gap: 8px;
     }
 
-    .osem-section .meal-name {
+    .meal-name {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
     }
 
-    .osem-section .cal {
+    .cal {
         flex-shrink: 0;
         align-self: center;
     }
