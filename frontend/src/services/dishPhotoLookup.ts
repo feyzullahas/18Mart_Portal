@@ -1,6 +1,6 @@
 import photos from './dishPhotos.json';
 
-function normalize(name: string) {
+export function normalize(name: string) {
     return name.toLocaleLowerCase('tr').replaceAll('ı', 'i').normalize('NFD')
         .replace(/\p{M}/gu, '').replace(/[^a-z]+/g, ' ').trim()
         .replace(/\bcorbasi\b/g, 'corba').replace(/\bsalatasi\b/g, 'salata')
@@ -32,9 +32,14 @@ const catalog: Photo[] = [
     }),
 ].sort((a, b) => b.term.length - a.term.length);
 
+export function dishOptions(name: string) {
+    return name.split(/\/|\s+[-–—]\s+|\s+veya\s+/i)
+        .map(option => option.split(/[+(]/)[0].replace(/\s+\d+(-\d+)?\s*(g|gr|ml)\.?$/i, '').trim())
+        .filter(Boolean);
+}
+
 export function dishPhotos(name: string) {
-    return name.split(/\/|\s+[-–—]\s+|\s+veya\s+/i).flatMap(option => {
-        const label = option.split(/[+(]/)[0].trim();
+    return dishOptions(name).flatMap(label => {
         const dish = ' ' + normalize(label) + ' ';
         const photo = catalog.find(entry => dish.includes(' ' + entry.term + ' '));
         return photo ? [{ ...photo, label }] : [];
