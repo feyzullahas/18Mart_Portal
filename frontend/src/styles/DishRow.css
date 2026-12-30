@@ -1,0 +1,52 @@
+.dish-preview button.meal-row {
+    width: 100%;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border: none;
+}
+
+.dish-preview .meal-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dish-preview button .cal {
+    align-self: center;
+}
+
+.dish-preview svg {
+    flex: none;
+    color: var(--text-muted);
+}
+
+.dish-preview [aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.dish-preview figure, .dish-preview p {
+    margin: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.dish-preview img {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 12px;
+    margin: 0 auto 6px;
+}
+
+.dish-preview a {
+    color: inherit;
+    text-decoration: underline;
+}

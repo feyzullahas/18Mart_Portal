@@ -1,3 +1,4 @@
+import { DishRow } from './DishRow';
 import { useState, useEffect, useCallback } from 'react';
 import '../styles/Meals.css';
 import { mealService, type KykDay, type OsemDay } from '../services/mealService';
@@ -388,12 +389,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             <h3>Öğle Yemeği</h3>
                             <div className="meal-items">
                                 {currentOsemDay.menu.map((m, i) => (
-                                    <div key={i} className="meal-row">
-                                        <span className="meal-name">{m.name}</span>
-                                        {m.calories != null && m.calories > 0 && (
-                                            <span className="cal">{m.calories} kcal</span>
-                                        )}
-                                    </div>
+                                    <DishRow key={currentOsemDay.date + i + m.name} meal={m} />
                                 ))}
                             </div>
                             {osemTotalCal && (
@@ -453,12 +449,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                                 {currentKykDay.dinner.length > 0 ? (
                                     <div className="meal-items">
                                         {currentKykDay.dinner.map((m, i) => (
-                                            <div key={i} className="meal-row">
-                                                <span className="meal-name">{m.name}</span>
-                                                {m.calories != null && m.calories > 0 && (
-                                                    <span className="cal">{m.calories} kcal</span>
-                                                )}
-                                            </div>
+                                            <DishRow key={currentKykDay.date + i + m.name} meal={m} />
                                         ))}
                                     </div>
                                 ) : (

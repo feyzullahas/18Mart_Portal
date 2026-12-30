@@ -1,0 +1,544 @@
+[
+  {
+    "name": "Adana kebabı",
+    "author": "Garrett Ziegler",
+    "license": "CC BY-SA 4.0",
+    "path": "c/cf/Adana_Kebap.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Armut",
+    "author": "Keith Weller",
+    "license": "Public domain",
+    "path": "c/cf/Pears.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Ayran",
+    "author": "Mavigogun",
+    "license": "CC BY-SA 3.0",
+    "path": "8/8e/Fresh_ayran.jpg"
+  },
+  {
+    "name": "Aşure",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "2/2a/Aşure.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Baklava",
+    "author": "Sakaman",
+    "license": "CC BY-SA 4.0",
+    "path": "c/c7/Baklava(1).png",
+    "thumbnail": true
+  },
+  {
+    "name": "Biber dolması",
+    "author": "User:Zserghei",
+    "license": "Public domain",
+    "path": "6/6f/Farshirovannyi_peretz.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Bulgur pilavı",
+    "author": "Eylem Başak Ekinci from ankara/nicosia, turkey/kktc",
+    "license": "CC BY-SA 2.0",
+    "path": "3/3b/Bulgur_on_plate.jpg"
+  },
+  {
+    "name": "Cacık",
+    "author": "Rainer Zenz",
+    "license": "CC BY-SA 3.0",
+    "path": "2/23/Cacik-1.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Domates çorbası",
+    "author": "Ella Olsson from Stockholm, Sweden",
+    "license": "CC BY 2.0",
+    "path": "8/8c/Tomato_soup,_plant-based_(44040252791).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Düğün çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "b/b2/Wedding_soup_from_the_Turkish_cuisine.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Elma",
+    "author": "Abhijit Tembhekar from Mumbai, India",
+    "license": "CC BY 2.0",
+    "path": "1/15/Red_Apple.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Erişte",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "b/b3/Turkish_kesme.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Ezogelin çorbası",
+    "author": "Matt Krause from Istanbul, Turkey",
+    "license": "CC BY 2.0",
+    "path": "9/9a/Ezogelin_soup,_bread,_and_water.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Fajita",
+    "author": "Elisa Arteaga from Caracas, Venezuela",
+    "license": "CC BY-SA 2.0",
+    "path": "f/f9/Flickr_elisart_324248450--Beef_and_chicken_fajitas.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Falafel",
+    "author": "The original uploader was Jerem at Fransızca Vikipedi.",
+    "license": "CC BY-SA 3.0",
+    "path": "4/4f/Falafel.JPG"
+  },
+  {
+    "name": "Güllaç",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "e/e3/Güllaç_with_pomegranate.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Hamburger",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "path": "c/ce/McDonald's_Quarter_Pounder_with_Cheese,_United_States.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Haydari",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "f/fe/Meze_ve_katıklı_ekmek.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Helva",
+    "author": "Sjschen (tahmini)",
+    "license": "Public domain",
+    "path": "1/1e/PistHalva.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Hünkârbeğendi",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "e/e9/Hünkarbeğendi.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Karnıyarık",
+    "author": "William Neuheisel from DC, US",
+    "license": "CC BY 2.0",
+    "path": "d/d8/Karnıyarık_-_Lunch_at_Yanyali_Fehmi_Lokantasi_(6421044715).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kavurma",
+    "author": "Noumenon",
+    "license": "CC BY-SA 4.0",
+    "path": "0/02/Kavurma_closeup.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kazandibi",
+    "author": "Basak",
+    "license": "CC BY-SA 4.0",
+    "path": "3/36/Kazandibi_2023.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kebap",
+    "author": "Lesya Dolyk",
+    "license": "CC BY-SA 2.0",
+    "path": "5/5b/Lula_kebab_2.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kemalpaşa tatlısı",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "9/9b/Kemalpaşa.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Keşkek",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "8/84/Tokat_keshkek.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kumpir",
+    "author": "Mervat Salman",
+    "license": "CC BY-SA 4.0",
+    "path": "f/f5/Kumpir_-_Turkish_Cuisine.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kuru fasulye",
+    "author": "Miansari66",
+    "license": "CC0",
+    "path": "8/81/Kuru_Fasulye...JPG",
+    "thumbnail": true
+  },
+  {
+    "name": "Köfte",
+    "author": "Tarihi Sultanahmet Köftecisi",
+    "license": "CC BY-SA 3.0",
+    "path": "a/a2/Sultanahmet_Köftesi.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Künefe",
+    "author": "Basak",
+    "license": "CC BY-SA 4.0",
+    "path": "9/9b/Künefe_20230904.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Kısır",
+    "author": "Noumenon",
+    "license": "CC BY-SA 3.0",
+    "path": "e/e6/Kisir.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Lahmacun",
+    "author": "Rainer Zenz (tahmini)",
+    "license": "CC BY-SA 3.0",
+    "path": "c/c7/Lahmacun.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Makarna",
+    "author": "David Adam Kess",
+    "license": "CC BY-SA 4.0",
+    "path": "3/3f/(Pasta)_by_David_Adam_Kess_(pic.2).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Mandalina",
+    "author": "Joe Ravi",
+    "license": "CC BY-SA 3.0",
+    "path": "4/49/Mandarin_Oranges_(Citrus_Reticulata).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Mantar çorbası",
+    "author": "Redeemer|Vodesnet",
+    "license": "CC BY-SA 3.0",
+    "path": "9/98/Cream_mushroom_soup_3.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Mantı",
+    "author": "Kızılkum",
+    "license": "CC BY-SA 4.0",
+    "path": "c/ca/Kayseride_bir_restoranda_Kayseri_mantısı_(cropped).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Mercimek çorbası",
+    "author": "Stolbovsky",
+    "license": "CC BY-SA 3.0",
+    "path": "7/7e/Mercimek_soup_Istanbul.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Meyve",
+    "author": "Ionutzmovie (tahmini)",
+    "license": "CC BY 3.0",
+    "path": "2/2f/Culinary_fruits_front_view.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Muhallebi",
+    "author": "Jktab",
+    "license": "CC BY-SA 4.0",
+    "path": "f/f8/Mhallabiyyeh_(Arabic_milk_pudding).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Musakka",
+    "author": "Robert Kindermann aka RobertK",
+    "license": "CC BY-SA 2.5",
+    "path": "a/a8/MussakasMeMelitsanesKePatates01.JPG",
+    "thumbnail": true
+  },
+  {
+    "name": "Muz",
+    "author": "TimothyPilgrim",
+    "license": "CC BY-SA 3.0",
+    "path": "d/de/Bananavarieties.jpg"
+  },
+  {
+    "name": "Mücver",
+    "author": "FikriyeRıza",
+    "license": "CC BY-SA 4.0",
+    "path": "a/a9/Turkish_latkes.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Nohut",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "d/d0/Nohut_yahni.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Pasta",
+    "author": "Samizambak",
+    "license": "CC BY-SA 4.0",
+    "path": "5/55/Yaş_günü_pastası_1.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Patates kızartması",
+    "author": "Rainer Zenz",
+    "license": "CC BY-SA 3.0",
+    "path": "3/3b/Pommes-1.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Patates püresi",
+    "author": "sousvideguy",
+    "license": "CC BY 2.0",
+    "path": "5/51/Sous_vide_mashed_potatoes.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Pilav",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "7/7b/Pilaf_of_Turkey_(as_accompany_dish).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Pizza",
+    "author": "igorovsyannykov",
+    "license": "CC0",
+    "path": "9/91/Pizza-3007395.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Portakal",
+    "author": "Ivar Leidus",
+    "license": "CC BY-SA 4.0",
+    "path": "e/e3/Oranges_-_whole-halved-segment.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Revani",
+    "author": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "path": "8/82/Basboosa.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Salata",
+    "author": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Canon 17-40mm f/4 L",
+    "license": "GFDL 1.2",
+    "path": "9/94/Salad_platter.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Spagetti",
+    "author": "Nnaluci",
+    "license": "CC BY-SA 3.0",
+    "path": "9/92/Spaghettoni.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Su böreği",
+    "author": "Maderibeyza",
+    "license": "CC BY-SA 3.0",
+    "path": "a/a6/Su_Böreği.JPG",
+    "thumbnail": true
+  },
+  {
+    "name": "Supangle",
+    "author": "Lemon tart",
+    "license": "CC0",
+    "path": "7/7d/Supangle_2.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Sütlaç",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "e/eb/Sütlaç_(Hamsiköy).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tantuni",
+    "author": "Joquee",
+    "license": "CC BY-SA 4.0",
+    "path": "b/bc/Tantuni_sokak_yemeği.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tarhana çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "b/b2/Tarhana_soup_in_Ankara.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tas kebabı",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "7/7c/Tas_kebap_(veal).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tavuk döner",
+    "author": "Matt @ PEK",
+    "license": "CC BY-SA 2.0",
+    "path": "e/e2/Döner_Kebab_in_Istanbul.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tavuk çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "0/0f/Chicken_soup_in_Ankara.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Tiramisu",
+    "author": "Raffaele Diomede from Pordenone, ITALIA",
+    "license": "CC BY 2.0",
+    "path": "5/58/Tiramisu_-_Raffaele_Diomede.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Trileçe",
+    "author": "Lorelei Norman (Beau002 (talk))",
+    "license": "CC0",
+    "path": "7/77/TresLechesCake.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Turşu",
+    "author": "Adam Jones from Kelowna, BC, Canada",
+    "license": "CC BY-SA 2.0",
+    "path": "c/c6/Pickled_Preserves_for_Sale_-_Beyoglu_District_-_Istanbul_-_Turkey_(5719101647).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Türlü",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "e/e3/Türlü_with_green_beans.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Yaprak sarma",
+    "author": "Garrett Ziegler",
+    "license": "CC BY-SA 4.0",
+    "path": "5/5a/Vişneli_Yaprak_Sarma.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Yayla çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "4/44/Yayla_chorba.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Yoğurt",
+    "author": "Rainer Zenz (tahmini)",
+    "license": "CC BY-SA 3.0",
+    "path": "b/b8/Joghurt.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Yüksük çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "f/fa/Yuksuk_soup.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Çikolatalı pasta",
+    "author": "Tracy Hunter from Kabul,, Afghanistan",
+    "license": "CC BY 2.0",
+    "path": "5/55/Chocolate_fudge_cake.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Çiğ köfte",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "2/2d/Turkish_çiğ_köfte.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Çoban salatası",
+    "author": "angela n. from Washington, DC",
+    "license": "CC BY 2.0",
+    "path": "1/19/Shepherd's_salad,_Beyoglu_(2275153309).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Çökertme kebabı",
+    "author": "Jwslubbock",
+    "license": "CC BY-SA 4.0",
+    "path": "e/ed/Çökertme_kebabı_(cropped).jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "İmam bayıldı",
+    "author": "AlexanderVanLoon",
+    "license": "CC BY-SA 4.0",
+    "path": "7/7b/İmam_bayıldı_AvL.JPG",
+    "thumbnail": true
+  },
+  {
+    "name": "İskender kebap",
+    "author": "Garrett Ziegler",
+    "license": "CC BY-SA 4.0",
+    "path": "3/3e/İskender_Kebap.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "İçli köfte",
+    "author": "Basel15 at the English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "path": "8/88/Kibbeh3.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Şehriye çorbası",
+    "author": "E4024",
+    "license": "CC BY-SA 4.0",
+    "path": "9/95/Arpa_şehriye_soup.jpg",
+    "thumbnail": true
+  },
+  {
+    "name": "Şekerpare",
+    "author": "Violetamyftari",
+    "license": "CC BY-SA 3.0",
+    "path": "c/cb/Sheqerpare_me_bajame.JPG",
+    "thumbnail": true
+  },
+  {
+    "name": "Şnitzel",
+    "author": "Eikus89",
+    "license": "CC BY-SA 3.0",
+    "path": "7/72/Schnitzel.JPG",
+    "thumbnail": true
+  }
+]
