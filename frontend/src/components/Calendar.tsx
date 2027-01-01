@@ -248,7 +248,7 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
 
     const changeMonth = (offset: number) => {
         const newDate = new Date(currentDate);
-        newDate.setMonth(newDate.getMonth() + offset);
+        newDate.setMonth(newDate.getMonth() + offset, 1);
         setCurrentDate(newDate);
     };
 

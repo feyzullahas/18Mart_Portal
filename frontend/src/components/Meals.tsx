@@ -31,7 +31,20 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     const isOpen = propIsOpen !== undefined ? propIsOpen : localOpen;
     const handleToggle = onToggle ?? (() => setLocalOpen(prev => !prev));
 
-    const now = new Date();
+    const [now, setNow] = useState(() => new Date());
+    const dayKey = now.toDateString();
+    useEffect(() => {
+        const checkDay = () => {
+            const current = new Date();
+            if (current.toDateString() !== dayKey) setNow(current);
+        };
+        const timer = window.setInterval(checkDay, 60000);
+        document.addEventListener('visibilitychange', checkDay);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', checkDay);
+        };
+    }, [dayKey]);
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
     const OSEM_CACHE_KEY = `meals_osem_cache_v3_${year}_${month}`;
@@ -265,21 +278,18 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
         };
 
         void Promise.all([refreshOsem(cachedOsem), refreshKyk()]);
-    }, [refreshOsem, fetchKykData, OSEM_CACHE_KEY, KYK_CACHE_KEY]);
+    }, [refreshOsem, fetchKykData, OSEM_CACHE_KEY, KYK_CACHE_KEY, dayKey]);
 
     const currentOsemDay = osemData[selectedOsemIndex];
     const currentKykDay = kykData[selectedKykIndex];
 
     const todayLocal = new Date();
-    const dayOfWeek = todayLocal.getDay();
     const todayIso = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, '0')}-${String(todayLocal.getDate()).padStart(2, '0')}`;
     const latestOsemDate = osemData.reduce(
         (max, d) => (d.dateRaw && d.dateRaw > max ? d.dateRaw : max),
         ''
     );
-    const isOsemOutdatedOnWeekday =
-        dayOfWeek >= 1 &&
-        dayOfWeek <= 5 &&
+    const isOsemOutdated =
         osemData.length > 0 &&
         Boolean(latestOsemDate) &&
         latestOsemDate < todayIso;
@@ -370,9 +380,9 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             <button className="nav-btn" onClick={goToNextOsem}>▶</button>
                         </div>
 
-                        {isOsemOutdatedOnWeekday && (
+                        {isOsemOutdated && (
                             <div className="osem-stale-note">
-                                <span>Güncel hafta menüsü henüz yüklenmedi — en son yayınlanan menü gösteriliyor.</span>
+                                <span>Güncel menüye ulaşılamıyor. Son kayıtlı menü gösteriliyor.</span>
                                 <a
                                     href={SKS_MEAL_URL}
                                     target="_blank"
@@ -517,7 +527,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                         </div>
                     </div>
                 ) : (
-                    <div className="error-message">Bu ay için Çanakkale KYK yemek menüsü henüz yayınlanmadı</div>
+                    <div className="error-message">Bu ayın Çanakkale KYK menüsüne şu anda ulaşılamıyor.</div>
                 )}
             </div>
         </div>

@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from app.database import Base, SessionLocal, engine
 from app.models.calendar_state import CalendarCache
+from app.data.calendar_backup import CALENDAR_BACKUP
 
 logger = logging.getLogger(__name__)
 
@@ -608,14 +609,17 @@ class CalendarService:
         try:
             html = await self._fetch_html(COMU_CALENDAR_INDEX_URL)
             data = parse_calendar_index_html(html)
-            if data["calendars"]:
-                self._write_cache(cache_key, data, CALENDAR_CACHE_TTL_SECONDS)
+            if not data["calendars"]:
+                raise ValueError("Takvim listesi boş")
+            self._write_cache(cache_key, data, CALENDAR_CACHE_TTL_SECONDS)
             return data
         except Exception as exc:
             logger.error("Akademik takvim indeksi çekilemedi: %s", exc)
             stale = self._read_cache(cache_key, allow_stale=True)
-            if stale is not None:
+            if stale and stale.get("calendars"):
                 return stale
+            if date(2026, 8, 1) <= _get_tr_today() < date(2027, 9, 1):
+                return CALENDAR_BACKUP[cache_key]
             raise
 
     async def get_calendars(self, force_refresh: bool = False) -> Dict[str, Any]:
@@ -684,7 +688,7 @@ class CalendarService:
         cache_key = f"comu_calendar_events_v1_{clean_id}"
         academic_year = index_data.get("academic_year", "")
         cached_raw = None if force_refresh else self._read_cache(cache_key)
-        if cached_raw is not None:
+        if cached_raw and cached_raw.get("events"):
             return {
                 "id": clean_id,
                 "name": display_name,
@@ -697,6 +701,8 @@ class CalendarService:
         try:
             html = await self._fetch_html(source_info["url"])
             parsed_events = parse_calendar_detail_html(html, sub_section=sub_section)
+            if not parsed_events:
+                raise ValueError("Takvim etkinlikleri boş")
             self._write_cache(cache_key, {"events": parsed_events}, CALENDAR_CACHE_TTL_SECONDS)
             return {
                 "id": clean_id,
@@ -709,7 +715,9 @@ class CalendarService:
         except Exception as exc:
             logger.error("Takvim detayları çekilemedi (%s): %s", clean_id, exc)
             stale = self._read_cache(cache_key, allow_stale=True)
-            if stale is not None:
+            if not (stale and stale.get("events")) and academic_year == "2026-2027":
+                stale = CALENDAR_BACKUP.get(cache_key)
+            if stale and stale.get("events"):
                 return {
                     "id": clean_id,
                     "name": display_name,
