@@ -12,6 +12,7 @@ import httpx
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
+from app.data.kyk_manual_menus import get_manual_kyk_menu
 from app.data.kyk_takeaway_menus import get_kyk_takeaway_for_date, get_kyk_takeaway_month_map
 from app.database import Base, SessionLocal, engine
 from app.models.meal_state import MealCache
@@ -1086,6 +1087,9 @@ class MealService:
             year = now.year
         if month is None:
             month = now.month
+
+        if (year, month) == (2027, 1):
+            return self._enrich_kyk_days(get_manual_kyk_menu(year, month), year, month)
 
         # kykyemek.com yalnızca [-2, 0] ay kaydırmasına izin verir; aralık dışı istek göndermiyoruz.
         month_shift = (year - now.year) * 12 + (month - now.month)
