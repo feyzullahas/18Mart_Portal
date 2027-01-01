@@ -1,24 +1,25 @@
 import { useState, useEffect, useMemo } from 'react';
+import { FiChevronLeft, FiChevronRight, FiRepeat } from 'react-icons/fi';
 import {
     busService,
     type BusDayType,
     type BusLineDetail,
     type BusLineSummary,
 } from '../services/busService';
+import {
+    getBadgeTextColor,
+    getRouteLiveBusesBothDirections,
+    resolveKentkartRouteCode,
+} from '../services/kentkartService';
+import { BusLiveStops } from './BusLiveStops';
+import { BusLineLiveSection } from './BusLineLiveSection';
+import { BusRouteFinder } from './BusRouteFinder';
 import { GlassSkeleton } from './GlassSkeleton';
 import '../styles/Bus.css';
 
 type FilterTab = 'campus' | 'all' | 'favorites';
-
-const getBadgeTextColor = (hex: string): string => {
-    const clean = hex.replace('#', '');
-    if (clean.length !== 6) return '#ffffff';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.68 ? '#111827' : '#ffffff';
-};
+type MainMode = 'lines' | 'stops' | 'route';
+type DetailTab = 'schedule' | 'live';
 
 const getTodayIsoWeekday = (date: Date): number => {
     const jsDay = date.getDay(); // 0=Paz, 1=Pzt ... 6=Cmt
@@ -62,15 +63,41 @@ const formatDirectionTitle = (stops: string[], direction: string): string => {
     if (stops.length >= 2) {
         const first = stops[0].replace(/\s*(Kalkış|Varış)$/i, '');
         const last = stops[stops.length - 1].replace(/\s*(Kalkış|Varış)$/i, '');
-        return `${first} → ${last}`;
+        return `${first} – ${last}`;
     }
     return direction === 'donus' ? 'Dönüş' : 'Gidiş';
 };
 
-export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onToggle?: () => void } = {}) => {
+export const Bus = ({
+    isOpen: propIsOpen,
+    onToggle,
+    initialMode,
+    initialStopId,
+    navigationToken,
+}: {
+    isOpen?: boolean;
+    onToggle?: () => void;
+    initialMode?: MainMode;
+    initialStopId?: string | null;
+    navigationToken?: number;
+} = {}) => {
     const [lines, setLines] = useState<BusLineSummary[]>([]);
     const [loadingLines, setLoadingLines] = useState(true);
     const [linesError, setLinesError] = useState<string | null>(null);
+
+    const [mainMode, setMainMode] = useState<MainMode>(initialMode ?? 'lines');
+    const [selectedStopId, setSelectedStopId] = useState<string | null>(initialStopId ?? null);
+    const [detailTab, setDetailTab] = useState<DetailTab>('schedule');
+    const [liveBusCount, setLiveBusCount] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (navigationToken === undefined) return;
+        setSelectedSlug(null);
+        if (initialMode) {
+            setMainMode(initialMode);
+        }
+        setSelectedStopId(initialStopId ?? null);
+    }, [navigationToken, initialMode, initialStopId]);
 
     const [filterTab, setFilterTab] = useState<FilterTab>('campus');
     const [favorites, setFavorites] = useState<string[]>(() => busService.getFavorites());
@@ -303,10 +330,53 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
         [lines, selectedSlug]
     );
 
+    const activeLineCode = detail?.code || selectedSummary?.code || selectedSlug || '';
+    const activeLineColor = detail?.color || selectedSummary?.color || '#2563eb';
+    const activeLineOfficialUrl =
+        detail?.official_url ||
+        selectedSummary?.official_url ||
+        (selectedSlug ? `https://ulasim.canakkale.bel.tr/hatlar/${selectedSlug}` : 'https://ulasim.canakkale.bel.tr/hatlar');
+
+    // Hat açıldığında tek seferlik aktif araç sayısı önizlemesi (polling başlatmaz)
+    useEffect(() => {
+        if (!selectedSlug || !activeLineCode) {
+            setLiveBusCount(null);
+            return;
+        }
+        const controller = new AbortController();
+        const kkCode = resolveKentkartRouteCode(activeLineCode, selectedSlug);
+        setLiveBusCount(null);
+        getRouteLiveBusesBothDirections(kkCode, controller.signal)
+            .then((res) => {
+                if (!controller.signal.aborted) {
+                    setLiveBusCount(res.all.length);
+                }
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setLiveBusCount(null);
+                }
+            });
+        return () => controller.abort();
+    }, [selectedSlug, activeLineCode]);
+
+    const openLine = (slug: string, initialDetailTab: DetailTab = 'schedule') => {
+        setSelectedStopId(null);
+        setMainMode('lines');
+        setDetailTab(initialDetailTab);
+        setSelectedSlug(slug);
+    };
+
+    const openStop = (stopId: string) => {
+        setSelectedSlug(null);
+        setMainMode('stops');
+        setSelectedStopId(stopId);
+    };
+
     return (
         <div className="bus-card">
             <div className="card-header" onClick={handleToggle}>
-                <h2>🚌 Otobüs Saatleri</h2>
+                <h2>Otobüs</h2>
                 <span className={`toggle-icon ${isOpen ? 'open' : ''}`}>▼</span>
             </div>
 
@@ -314,7 +384,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                 {selectedSlug ? (
                     /* ========== HAT DETAY GÖRÜNÜMÜ (KOMPAKT) ========== */
                     <div className="bus-detail-view">
-                        {/* Tek Satır Üst Bar: Geri + Hat Kodu/Adı + Favori + Harita */}
+                        {/* Tek Satır Üst Bar: Geri + Hat Kodu/Adı + Favori + Canlı/Saatler */}
                         <div className="bus-detail-topbar">
                             <button
                                 type="button"
@@ -323,14 +393,14 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                 aria-label="Hatlara dön"
                                 title="Hatlara dön"
                             >
-                                ←
+                                <FiChevronLeft aria-hidden="true" />
                             </button>
 
                             <span
                                 className="bus-code-badge compact"
                                 style={{
-                                    backgroundColor: detail?.color || selectedSummary?.color || '#2563eb',
-                                    color: getBadgeTextColor(detail?.color || selectedSummary?.color || '#2563eb'),
+                                    backgroundColor: activeLineColor,
+                                    color: getBadgeTextColor(activeLineColor),
                                 }}
                             >
                                 {detail?.code || selectedSummary?.code || selectedSlug.toUpperCase()}
@@ -349,19 +419,50 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                 >
                                     {favorites.includes(selectedSlug) ? '★' : '☆'}
                                 </button>
-                                <a
-                                    href={detail?.official_url || selectedSummary?.official_url || `https://ulasim.canakkale.bel.tr/hatlar/${selectedSlug}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="bus-live-map-btn"
-                                    title="Belediye canlı otobüs haritasını aç"
+                                <button
+                                    type="button"
+                                    className={`bus-live-map-btn ${detailTab === 'live' ? 'is-schedule' : ''}`}
+                                    onClick={() => setDetailTab((t) => (t === 'live' ? 'schedule' : 'live'))}
+                                    title={detailTab === 'live' ? 'Sefer saatlerini göster' : 'Canlı otobüs haritasını göster'}
                                 >
-                                    Harita ↗
-                                </a>
+                                    {detailTab === 'live' ? 'Saatler' : 'Canlı'}
+                                </button>
                             </div>
                         </div>
 
-                        {loadingDetail && !detail ? (
+                        {/* Hat İçi 2 Sekme: Sefer Saatleri | Canlı Takip */}
+                        <div className="bus-segmented-tabs bus-detail-mode-tabs">
+                            <button
+                                type="button"
+                                className={detailTab === 'schedule' ? 'active' : ''}
+                                onClick={() => setDetailTab('schedule')}
+                            >
+                                Sefer Saatleri
+                            </button>
+                            <button
+                                type="button"
+                                className={detailTab === 'live' ? 'active' : ''}
+                                onClick={() => setDetailTab('live')}
+                            >
+                                {liveBusCount !== null && liveBusCount > 0 && (
+                                    <span className="bus-tab-live-dot" aria-hidden="true" />
+                                )}
+                                Canlı Takip
+                                {liveBusCount !== null && liveBusCount > 0 ? ` (${liveBusCount})` : ''}
+                            </button>
+                        </div>
+
+                        {detailTab === 'live' ? (
+                            <BusLineLiveSection
+                                lineCode={activeLineCode}
+                                lineSlug={selectedSlug}
+                                lineColor={activeLineColor}
+                                officialUrl={activeLineOfficialUrl}
+                                initialDirection={selectedDirection === 'donus' ? '1' : '0'}
+                                onSelectStop={openStop}
+                                onBusCountChange={setLiveBusCount}
+                            />
+                        ) : loadingDetail && !detail ? (
                             <GlassSkeleton variant="bus-detail" />
                         ) : detailError && !detail ? (
                             <div className="error-message">
@@ -406,7 +507,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                                 }}
                                                 title="Yönü değiştir"
                                             >
-                                                ⇄ Değiştir
+                                                <FiRepeat aria-hidden="true" /> Değiştir
                                             </button>
                                         )}
                                     </div>
@@ -443,7 +544,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                             >
                                                 {activeSchedule.stops.map((stop, idx) => (
                                                     <option key={stop} value={idx}>
-                                                        📍 {stop}
+                                                        {stop}
                                                     </option>
                                                 ))}
                                             </select>
@@ -563,7 +664,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                             onClick={() => setShowStops((v) => !v)}
                                         >
                                             <span>
-                                                📍 Güzergâh Durakları ({activeRouteStops.length})
+                                                Güzergâh Durakları ({activeRouteStops.length})
                                             </span>
                                             <span>{showStops ? '▲' : '▼'}</span>
                                         </button>
@@ -585,7 +686,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                             onClick={() => setShowAnnouncements((v) => !v)}
                                         >
                                             <span>
-                                                📢 Hat Bilgisi & Duyurular
+                                                Hat Bilgisi &amp; Duyurular
                                                 {detail.announcements.length > 0 ? ` (${detail.announcements.length})` : ''}
                                             </span>
                                             <span>{showAnnouncements ? '▲' : '▼'}</span>
@@ -619,15 +720,60 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                 )}
 
                                 <div className="bus-source-footer">
-                                    Kaynak: Çanakkale Belediyesi ({detail.code})
+                                    Kaynak: Çanakkale Belediyesi ({detail.code}) ·{' '}
+                                    <a href={activeLineOfficialUrl} target="_blank" rel="noopener noreferrer">
+                                        Resmi harita
+                                    </a>
                                 </div>
                             </>
                         ) : null}
                     </div>
                 ) : (
-                    /* ========== HAT LİSTESİ GÖRÜNÜMÜ ========== */
+                    /* ========== ANA GÖRÜNÜM: HATLAR | DURAKLAR | ROTA ========== */
                     <div className="bus-content">
-                        {loadingLines && lines.length === 0 ? (
+                        {selectedStopId === null && (
+                            <div className="bus-segmented-tabs bus-main-mode-tabs">
+                                <button
+                                    type="button"
+                                    className={mainMode === 'lines' ? 'active' : ''}
+                                    onClick={() => setMainMode('lines')}
+                                >
+                                    Hatlar
+                                </button>
+                                <button
+                                    type="button"
+                                    className={mainMode === 'stops' ? 'active' : ''}
+                                    onClick={() => setMainMode('stops')}
+                                >
+                                    Duraklar
+                                </button>
+                                <button
+                                    type="button"
+                                    className={mainMode === 'route' ? 'active' : ''}
+                                    onClick={() => setMainMode('route')}
+                                >
+                                    Rota
+                                </button>
+                            </div>
+                        )}
+
+                        {mainMode === 'route' && selectedStopId === null ? (
+                            <BusRouteFinder
+                                availableLines={lines}
+                                onOpenLine={(slug) => openLine(slug, 'live')}
+                                onOpenStop={openStop}
+                            />
+                        ) : mainMode === 'stops' || selectedStopId !== null ? (
+                            <BusLiveStops
+                                selectedStopId={selectedStopId}
+                                onSelectStop={(stopId) => {
+                                    setSelectedStopId(stopId);
+                                    if (stopId !== null) setMainMode('stops');
+                                }}
+                                availableLines={lines}
+                                onOpenLine={(slug) => openLine(slug, 'live')}
+                            />
+                        ) : loadingLines && lines.length === 0 ? (
                             <GlassSkeleton variant="bus-lines" />
                         ) : linesError && lines.length === 0 ? (
                             <div className="error-message">
@@ -657,7 +803,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                         className={filterTab === 'campus' ? 'active' : ''}
                                         onClick={() => setFilterTab('campus')}
                                     >
-                                        🎓 Kampüs ({campusCount})
+                                        Kampüs ({campusCount})
                                     </button>
                                     <button
                                         type="button"
@@ -671,7 +817,7 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                         className={filterTab === 'favorites' ? 'active' : ''}
                                         onClick={() => setFilterTab('favorites')}
                                     >
-                                        ★ Favoriler ({favorites.length})
+                                        Favoriler ({favorites.length})
                                     </button>
                                 </div>
 
@@ -691,13 +837,13 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                                 <div
                                                     key={line.slug}
                                                     className="bus-line-item"
-                                                    onClick={() => setSelectedSlug(line.slug)}
+                                                    onClick={() => openLine(line.slug, 'schedule')}
                                                     role="button"
                                                     tabIndex={0}
                                                     onKeyDown={(e) => {
                                                         if (e.key === 'Enter' || e.key === ' ') {
                                                             e.preventDefault();
-                                                            setSelectedSlug(line.slug);
+                                                            openLine(line.slug, 'schedule');
                                                         }
                                                     }}
                                                 >
@@ -736,7 +882,9 @@ export const Bus = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTogg
                                                         >
                                                             {isFav ? '★' : '☆'}
                                                         </button>
-                                                        <span className="bus-line-arrow">›</span>
+                                                        <span className="bus-line-arrow" aria-hidden="true">
+                                                            <FiChevronRight />
+                                                        </span>
                                                     </div>
                                                 </div>
                                             );

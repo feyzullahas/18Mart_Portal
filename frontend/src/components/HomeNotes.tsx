@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FiTrash2 } from 'react-icons/fi';
+import { FiTrash2, FiPlus, FiX } from 'react-icons/fi';
 import { AiOutlinePushpin, AiFillPushpin } from 'react-icons/ai';
 import {
     DndContext,
@@ -88,6 +88,7 @@ export const HomeNotes = ({ onOpenLogin }: { onOpenLogin?: () => void }) => {
     const { user } = useAuth();
     const [notes, setNotes] = useState<HomeNote[]>([]);
     const [loading, setLoading] = useState(false);
+    const [adding, setAdding] = useState(false);
     const [inputValue, setInputValue] = useState('');
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -241,7 +242,13 @@ export const HomeNotes = ({ onOpenLogin }: { onOpenLogin?: () => void }) => {
 
     return (
         <section className="home-notes-section">
-            <h3>Notlar</h3>
+            <div className="day-heading">
+                <h3>Notlar</h3>
+                {user && <button type="button" className="day-link" aria-expanded={adding}
+                    aria-label={adding ? 'Not alanını kapat' : 'Not ekle'} onClick={() => setAdding(!adding)}>
+                    {adding ? <FiX /> : <FiPlus />}
+                </button>}
+            </div>
 
             {!user ? (
                 <div className="home-notes-locked">
@@ -259,11 +266,12 @@ export const HomeNotes = ({ onOpenLogin }: { onOpenLogin?: () => void }) => {
             ) : (
                 <>
                     {/* Not Ekleme Formu */}
-                    <form
+                    {adding && <form
                         className="home-notes-form"
                         onSubmit={e => { e.preventDefault(); void handleAdd(); }}
                     >
                         <input
+                            autoFocus
                             ref={inputRef}
                             type="text"
                             className="home-notes-input"
@@ -284,7 +292,7 @@ export const HomeNotes = ({ onOpenLogin }: { onOpenLogin?: () => void }) => {
                         >
                             +
                         </button>
-                    </form>
+                    </form>}
 
                     {error && <p className="home-notes-error">{error}</p>}
 

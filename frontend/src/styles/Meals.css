@@ -306,6 +306,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 10px 12px;
     background: var(--item-bg);
     border-radius: 8px;
@@ -323,9 +324,12 @@
 }
 
 .meal-name {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
+    overflow-wrap: anywhere;
 }
 
 .side-label {
@@ -342,6 +346,8 @@
     border-radius: 6px;
     font-weight: 600;
     white-space: nowrap;
+    flex-shrink: 0;
+    align-self: center;
 }
 
 .total-cal {

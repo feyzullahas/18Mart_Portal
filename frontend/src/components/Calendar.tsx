@@ -94,7 +94,7 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
     const [myCalendar, setMyCalendar] = useState<CalendarInfo | null>(null);
     const [mainTypes, setMainTypes] = useState<CalendarType[]>([]);
     const [subTypes, setSubTypes] = useState<{ [key: string]: CalendarType[] }>({});
-    const [calendarMode, setCalendarMode] = useState<'academic' | 'my'>('my');
+    const [calendarMode, setCalendarMode] = useState<'academic' | 'my'>(openMyCalendarToken === undefined ? 'academic' : 'my');
 
     // Selections
     const [selectedMain, setSelectedMain] = useState('general');
@@ -198,7 +198,7 @@ export const Calendar = ({ isOpen: propIsOpen, onToggle, openMyCalendarToken, on
 
     useEffect(() => {
         // Navbar'daki Takvim butonundan her gelişte Benim Takvimim'i aç.
-        setCalendarMode('my');
+        if (openMyCalendarToken !== undefined) setCalendarMode('my');
     }, [openMyCalendarToken]);
 
     useEffect(() => {

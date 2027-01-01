@@ -1,11 +1,14 @@
-import { DishRow } from './DishRow';
 import { useState, useEffect, useCallback } from 'react';
 import '../styles/Meals.css';
-import { mealService, type KykDay, type OsemDay } from '../services/mealService';
+import { mealService, type KykDay, type MealItem, type OsemDay } from '../services/mealService';
+import { DishRow } from './DishRow';
 import { GlassSkeleton } from './GlassSkeleton';
 
 const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v1';
 const SKS_MEAL_URL = 'https://sks.comu.edu.tr/tr/sayfa/yemek-listesi-65.html';
+
+const hasCompleteItemCalories = (items: MealItem[]): boolean =>
+    items.length > 0 && items.every((m) => m.calories != null && m.calories > 0);
 
 const formatTotalCalories = (value?: number | string | null): string | null => {
     if (value === null || value === undefined) return null;
@@ -17,8 +20,8 @@ const formatTotalCalories = (value?: number | string | null): string | null => {
     return /kcal$/i.test(trimmed) ? trimmed : `${trimmed} kcal`;
 };
 
-export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onToggle?: () => void } = {}) => {
-    const [activeTab, setActiveTab] = useState<'osem' | 'kyk'>('osem');
+export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { initialTab?: 'osem' | 'kyk'; isOpen?: boolean; onToggle?: () => void } = {}) => {
+    const [activeTab, setActiveTab] = useState<'osem' | 'kyk'>(initialTab);
     const [kykData, setKykData] = useState<KykDay[]>([]);
     const [osemData, setOsemData] = useState<OsemDay[]>([]);
     const [selectedOsemIndex, setSelectedOsemIndex] = useState(0);
@@ -298,6 +301,10 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
     const kykBreakfastTotalCal = formatTotalCalories(currentKykDay?.total_calories_breakfast);
     const kykDinnerTotalCal = formatTotalCalories(currentKykDay?.total_calories_dinner);
 
+    const showOsemItemCals = currentOsemDay ? hasCompleteItemCalories(currentOsemDay.menu) : false;
+    const showKykBreakfastItemCals = currentKykDay ? hasCompleteItemCalories(currentKykDay.breakfast) : false;
+    const showKykDinnerItemCals = currentKykDay ? hasCompleteItemCalories(currentKykDay.dinner) : false;
+
     // ÖSEM navigasyon
     const goToPrevOsem = () => {
         setSelectedOsemIndex(selectedOsemIndex > 0 ? selectedOsemIndex - 1 : osemData.length - 1);
@@ -399,7 +406,11 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                             <h3>Öğle Yemeği</h3>
                             <div className="meal-items">
                                 {currentOsemDay.menu.map((m, i) => (
-                                    <DishRow key={currentOsemDay.date + i + m.name} meal={m} />
+                                    <DishRow
+                                        key={`${currentOsemDay.date}-${i}-${m.name}`}
+                                        meal={m}
+                                        showCalories={showOsemItemCals}
+                                    />
                                 ))}
                             </div>
                             {osemTotalCal && (
@@ -437,7 +448,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                                         {currentKykDay.breakfast.map((m, i) => (
                                             <div key={i} className="meal-row">
                                                 <span className="meal-name">{m.name}</span>
-                                                {m.calories != null && m.calories > 0 && (
+                                                {showKykBreakfastItemCals && m.calories != null && m.calories > 0 && (
                                                     <span className="cal">{m.calories} kcal</span>
                                                 )}
                                             </div>
@@ -459,7 +470,11 @@ export const Meals = ({ isOpen: propIsOpen, onToggle }: { isOpen?: boolean; onTo
                                 {currentKykDay.dinner.length > 0 ? (
                                     <div className="meal-items">
                                         {currentKykDay.dinner.map((m, i) => (
-                                            <DishRow key={currentKykDay.date + i + m.name} meal={m} />
+                                            <DishRow
+                                                key={`${currentKykDay.date}-${i}-${m.name}`}
+                                                meal={m}
+                                                showCalories={showKykDinnerItemCals}
+                                            />
                                         ))}
                                     </div>
                                 ) : (

@@ -1,25 +1,23 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { Weather } from './components/Weather';
+import { Home } from './components/Home';
 // Keep global page styles in their original cascade order.
 import './styles/Meals.css';
 import './styles/Bus.css';
 import './styles/Calendar.css';
 import './styles/Schedule.css';
 import { Auth } from './components/Auth';
-import { HomeNotes } from './components/HomeNotes';
-import { InstallToast, useInstallPrompt } from './components/InstallPrompt';
+import { InstallReminderBanner, InstallToast, useInstallPrompt } from './components/InstallPrompt';
 import { UserMenu } from './components/UserMenu';
 import './styles/ProfileSettings.css';
 import { GlassSkeleton } from './components/GlassSkeleton';
-import { mealService } from './services/mealService';
-import { busService } from './services/busService';
 import { FiHome, FiCalendar, FiBookOpen } from 'react-icons/fi';
 import { MdRestaurantMenu } from 'react-icons/md';
 import { FaBus } from 'react-icons/fa6';
 import { type IconType } from 'react-icons';
 import './App.css';
+import './styles/Home.css';
 
 function PageLoadError() {
     return (
@@ -54,8 +52,11 @@ const AppContent = () => {
     const { user, isLoading } = useAuth();
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [activePage, setActivePage] = useState<PortalPage>('home');
-    const [calendarOpenToken, setCalendarOpenToken] = useState(0);
+    const [mealTab, setMealTab] = useState<'osem' | 'kyk'>('osem');
+    const [calendarOpenToken, setCalendarOpenToken] = useState<number>();
     const [closeTopMenuToken, setCloseTopMenuToken] = useState(0);
+    const [homeCustomizeOpen, setHomeCustomizeOpen] = useState(false);
+    const [busNav, setBusNav] = useState<{ mode?: 'lines' | 'stops' | 'route'; stopId?: string | null; token?: number }>({});
     const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
     const [isOffline, setIsOffline] = useState(() =>
         typeof navigator !== 'undefined' ? !navigator.onLine : false
@@ -132,59 +133,6 @@ const AppContent = () => {
         window.scrollTo({ top: 0, behavior: 'auto' });
     }, [activePage]);
 
-    useEffect(() => {
-        if (isLoading) return;
-
-        const getCachedData = <T,>(key: string): T | null => {
-            try {
-                const raw = localStorage.getItem(key);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw) as { data: T; expiresAt: number };
-                if (!parsed?.expiresAt || Date.now() > parsed.expiresAt) {
-                    localStorage.removeItem(key);
-                    return null;
-                }
-                return parsed.data;
-            } catch {
-                return null;
-            }
-        };
-
-        const setDailyCache = <T,>(key: string, data: T) => {
-            const midnight = new Date();
-            midnight.setHours(24, 0, 0, 0);
-            localStorage.setItem(
-                key,
-                JSON.stringify({
-                    data,
-                    expiresAt: midnight.getTime()
-                })
-            );
-        };
-
-        const prefetchMeals = () => {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth() + 1;
-            const osemKey = `meals_osem_cache_v3_${year}_${month}`;
-            const kykKey = `meals_kyk_cache_v3_${year}_${month}`;
-            if (!getCachedData<unknown[]>(osemKey)?.length) {
-                void mealService.getOsemMeals().then(data => {
-                    if (data.length) setDailyCache(osemKey, data);
-                }).catch(() => {});
-            }
-            if (!getCachedData<unknown[]>(kykKey)?.length) {
-                void mealService.getKykMeals(year, month).then(data => {
-                    if (data.length) setDailyCache(kykKey, data);
-                }).catch(() => {});
-            }
-        };
-
-        // Weather owns its own refresh. Keep offline data warm without blocking navigation.
-        void busService.prefetchDailySchedule();
-        void prefetchMeals();
-    }, [isLoading]);
-
     if (isLoading) {
         return (
             <div className="portal-app portal-app-loading">
@@ -199,57 +147,44 @@ const AppContent = () => {
                 return {
                     title: '',
                     content: (
-                        <>
-                            <h1 className="portal-home-greeting">
-                                Merhaba {user?.fullName?.trim()?.split(/\s+/)[0] || 'Çomülü'}!
-                            </h1>
-                            <div className="portal-home-sections">
-                                <section className="portal-home-block portal-home-weather">
-                                    <h3>Hava Durumu</h3>
-                                    <Weather isOpen />
-                                </section>
-                                <section className="portal-home-block portal-home-notes">
-                                    <HomeNotes onOpenLogin={() => setIsAuthModalOpen(true)} />
-                                </section>
-                                <section className="portal-home-block portal-home-shortcuts">
-                                    <h3>Hızlı Erişim</h3>
-                                    <div className="portal-shortcuts-grid">
-                                        {navItems
-                                            .filter((item) => item.key !== 'home')
-                                            .map((item) => {
-                                                const Icon = item.icon;
-                                                return (
-                                                    <button
-                                                        key={item.key}
-                                                        type="button"
-                                                        className="portal-shortcut-tile"
-                                                        onClick={() => {
-                                                            setActivePage(item.key);
-                                                            setCloseTopMenuToken((prev) => prev + 1);
-                                                            if (item.key === 'calendar') {
-                                                                setCalendarOpenToken((prev) => prev + 1);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <span className="portal-shortcut-icon">
-                                                            <Icon aria-hidden="true" />
-                                                        </span>
-                                                        <span className="portal-shortcut-label">{item.title}</span>
-                                                    </button>
-                                                );
-                                            })}
-                                    </div>
-                                </section>
-                            </div>
-                        </>
+                        <Home
+                            key={user?.id ?? 'guest'}
+                            onLogin={() => setIsAuthModalOpen(true)}
+                            onNavigate={page => {
+                                if (page === 'calendar') setCalendarOpenToken(undefined);
+                                setActivePage(page);
+                            }}
+                            onOpenBusStop={(stopId) => {
+                                setBusNav((prev) => ({
+                                    mode: 'stops',
+                                    stopId,
+                                    token: (prev.token ?? 0) + 1,
+                                }));
+                                setActivePage('bus');
+                            }}
+                            customizeOpen={homeCustomizeOpen}
+                            onCustomizeOpenChange={setHomeCustomizeOpen}
+                            mealTab={mealTab}
+                            onMealTab={setMealTab}
+                        />
                     )
                 };
             case 'meals':
-                return { title: 'Günün Yemek Menüsü', content: <Meals isOpen /> };
+                return { title: 'Günün Yemek Menüsü', content: <Meals isOpen initialTab={mealTab} /> };
             case 'calendar':
                 return { title: 'Takvimler', content: <Calendar isOpen openMyCalendarToken={calendarOpenToken} onOpenLogin={() => setIsAuthModalOpen(true)} /> };
             case 'bus':
-                return { title: 'Otobüs Saatleri', content: <Bus isOpen /> };
+                return {
+                    title: 'Otobüs Saatleri',
+                    content: (
+                        <Bus
+                            isOpen
+                            initialMode={busNav.mode}
+                            initialStopId={busNav.stopId}
+                            navigationToken={busNav.token}
+                        />
+                    ),
+                };
             case 'schedule':
                 return {
                     title: 'Ders Programım',
@@ -319,7 +254,7 @@ const AppContent = () => {
                                 setActivePage(item.key);
                                 setCloseTopMenuToken(prev => prev + 1);
                                 if (item.key === 'calendar') {
-                                    setCalendarOpenToken(prev => prev + 1);
+                                    setCalendarOpenToken(prev => (prev ?? 0) + 1);
                                 }
                             }}
                         >
@@ -332,6 +267,10 @@ const AppContent = () => {
                     <UserMenu
                         onOpenProfile={() => setActivePage('profile')}
                         onOpenLogin={() => setIsAuthModalOpen(true)}
+                        onCustomizeHome={() => {
+                            setActivePage('home');
+                            setHomeCustomizeOpen(true);
+                        }}
                         onInstallApp={installPrompt.promptInstall}
                         showInstallOption={!installPrompt.isInstalled}
                         closeMenuToken={closeTopMenuToken}
@@ -347,6 +286,9 @@ const AppContent = () => {
                     </div>
                 )}
                 <section className="portal-page-container">
+                    {activePage === 'home' && !installPrompt.isInstalled && installPrompt.showReminder && (
+                        <InstallReminderBanner installPrompt={installPrompt} />
+                    )}
                     <article key={activePage} className="portal-panel portal-panel-single portal-page-enter">
                         {currentPage.title && <h2>{currentPage.title}</h2>}
                         <Suspense fallback={<GlassSkeleton variant="boot" />}>
@@ -371,7 +313,7 @@ const AppContent = () => {
                                 setActivePage(item.key);
                                 setCloseTopMenuToken(prev => prev + 1);
                                 if (item.key === 'calendar') {
-                                    setCalendarOpenToken(prev => prev + 1);
+                                    setCalendarOpenToken(prev => (prev ?? 0) + 1);
                                 }
                             }}
                             aria-label={item.title}
