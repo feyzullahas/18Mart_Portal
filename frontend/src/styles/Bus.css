@@ -326,6 +326,10 @@
 }
 
 .bus-swap-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     padding: 5px 10px;
     border-radius: 8px;
     border: 1px solid var(--border-color);
@@ -766,4 +770,1612 @@
         grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
         gap: 6px;
     }
+}
+
+/* ==========================================================================
+   Phase 1: Kentkart Live Stops, Live Route Map & Linear Stop Timeline
+   ========================================================================== */
+
+.bus-main-mode-tabs {
+    margin-bottom: 2px;
+}
+
+.bus-detail-mode-tabs {
+    margin-bottom: 2px;
+}
+
+.bus-tab-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: bus-live-pulse 1.8s ease-in-out infinite;
+}
+
+.bus-segmented-tabs button.active .bus-tab-live-dot {
+    background: #86efac;
+}
+
+.bus-live-map-btn {
+    border: none;
+    cursor: pointer;
+}
+
+.bus-live-map-btn.is-schedule {
+    background: var(--item-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.bus-live-map-btn.is-schedule:hover {
+    background: var(--card-bg);
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+.bus-icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: var(--radius-pill, 999px);
+    border: 1px solid var(--border-color);
+    background: var(--item-bg);
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+}
+
+.bus-icon-btn.small {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+}
+
+.bus-icon-btn:hover:not(:disabled) {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.bus-icon-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* Live Status Bar */
+.bus-live-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: var(--radius-pill, 999px);
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.bus-live-status-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bus-live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.bus-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+    animation: bus-live-pulse 1.8s ease-in-out infinite;
+}
+
+.bus-live-indicator.error .bus-live-dot {
+    background: #ef4444;
+    animation: none;
+}
+
+.bus-live-updated {
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+@keyframes bus-live-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+        opacity: 1;
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(34, 197, 94, 0);
+        opacity: 0.78;
+    }
+}
+
+/* Live Loading & Error */
+.bus-live-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 28px 16px;
+    border-radius: 16px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.bus-live-loading .loading-spinner {
+    width: 22px;
+    height: 22px;
+    border-width: 2.5px;
+}
+
+.bus-live-error-box {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: var(--text-primary);
+    text-align: center;
+    font-size: 13px;
+}
+
+.bus-live-error-box p {
+    margin: 0;
+}
+
+.bus-live-error-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.bus-live-error-actions .bus-retry-btn {
+    margin-top: 0;
+}
+
+.bus-fallback-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--accent-color);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.bus-empty-state.compact {
+    padding: 18px 14px;
+    font-size: 13px;
+}
+
+.bus-empty-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+/* Stops Discovery */
+.bus-stops-discovery,
+.bus-stops-board,
+.bus-line-live-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bus-stop-search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bus-stop-search-box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill, 999px);
+    background: var(--glass-bg-elevated, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    box-shadow: var(--glass-highlight, none);
+}
+
+.bus-stop-search-box:focus-within {
+    border-color: var(--portal-primary, var(--accent-color));
+}
+
+.bus-search-icon {
+    font-size: 14px;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+.bus-stop-search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.bus-stop-search-box input::placeholder {
+    color: var(--text-secondary);
+}
+
+.bus-search-clear {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.bus-gps-btn {
+    padding: 10px 14px;
+    border-radius: var(--radius-pill, 999px);
+    border: 1px solid var(--glass-border, var(--border-color));
+    background: var(--glass-bg, var(--item-bg));
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
+}
+
+.bus-gps-btn:hover:not(:disabled),
+.bus-gps-btn.active {
+    border-color: var(--portal-primary, var(--accent-color));
+    color: var(--portal-primary, var(--accent-color));
+}
+
+.bus-gps-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.bus-location-error {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--text-primary);
+    font-size: 12.5px;
+}
+
+.bus-gps-cta p {
+    margin: 0 0 8px;
+    line-height: 1.45;
+}
+
+.bus-stops-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+@media screen and (min-width: 720px) {
+    .bus-stops-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+.bus-stop-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    box-shadow: var(--glass-highlight, none);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.bus-stop-card:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+    transform: translateY(-1px);
+}
+
+.bus-stop-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.bus-stop-card-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.bus-stop-card-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.bus-stop-card-dir {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bus-stop-card-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.bus-dist-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.12);
+    color: var(--portal-primary, var(--accent-color));
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.bus-stop-route-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.bus-mini-route-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.bus-mini-route-pill.more {
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+/* Selected Stop Header & Arrival Board */
+.bus-stop-header-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.bus-stop-header-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bus-arrivals-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bus-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    padding: 0 2px;
+}
+
+.bus-section-count {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--item-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.bus-arrivals-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bus-arrival-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 15px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    cursor: pointer;
+    transition: border-color 0.18s ease, transform 0.15s ease;
+}
+
+.bus-arrival-item:hover,
+.bus-arrival-item.focused {
+    border-color: var(--portal-primary, var(--accent-color));
+    transform: translateY(-1px);
+}
+
+.bus-arrival-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.bus-arrival-head {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bus-arrival-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+}
+
+.bus-inline-line-link {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: var(--portal-primary, var(--accent-color));
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bus-inline-line-link:hover {
+    text-decoration: underline;
+}
+
+.bus-arrival-eta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.bus-eta-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.14);
+    color: var(--portal-primary, var(--accent-color));
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bus-eta-pill.soon {
+    background: #16a34a;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(22, 163, 74, 0.34);
+    animation: bus-live-pulse 1.8s ease-in-out infinite;
+}
+
+.bus-eta-stops {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.bus-scheduled-routes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bus-scheduled-route-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+    font-size: 12px;
+}
+
+.bus-scheduled-route-chip.clickable {
+    cursor: pointer;
+    transition: border-color 0.16s ease;
+}
+
+.bus-scheduled-route-chip.clickable:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+}
+
+.bus-scheduled-time {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bus-collapsible-map-body {
+    padding: 0 10px 10px;
+}
+
+/* Route Live Controls Bar */
+.bus-live-controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.bus-dir-filter-pills {
+    flex: 2;
+    min-width: 210px;
+}
+
+.bus-view-mode-pills {
+    flex: 1;
+    min-width: 145px;
+}
+
+/* Active Vehicles Strip */
+.bus-active-vehicles-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bus-vehicle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-pill, 999px);
+    border: 1px solid var(--glass-border, var(--border-color));
+    background: var(--glass-bg, var(--item-bg));
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.bus-vehicle-chip:hover,
+.bus-vehicle-chip.active {
+    border-color: var(--portal-primary, var(--accent-color));
+    transform: translateY(-1px);
+}
+
+.bus-vehicle-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.bus-vehicle-plate {
+    font-variant-numeric: tabular-nums;
+}
+
+.bus-vehicle-loc {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.bus-vehicle-dir {
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.12);
+    color: var(--portal-primary, var(--accent-color));
+}
+
+/* Leaflet Live Map */
+.bus-map-shell {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border-outer, var(--border-color));
+    box-shadow: var(--glass-shadow, 0 4px 16px rgba(0, 0, 0, 0.12));
+    background: var(--item-bg);
+}
+
+.bus-map-canvas {
+    width: 100%;
+    z-index: 1;
+}
+
+/* Smooth dark theme filter for free keyless OpenStreetMap tiles */
+.bus-map-shell.theme-dark .leaflet-tile-pane {
+    filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.92) saturate(0.85);
+}
+
+.bus-map-shell.theme-dark .leaflet-control-zoom a {
+    background: #1c1e26;
+    color: #f3f4f7;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.bus-map-shell.theme-dark .leaflet-control-attribution {
+    background: rgba(24, 26, 34, 0.78);
+    color: #a3aabb;
+}
+
+.bus-map-shell.theme-dark .leaflet-control-attribution a {
+    color: #7eaeff;
+}
+
+.bus-map-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bus-map-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(17, 24, 39, 0.12);
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    backdrop-filter: blur(8px);
+}
+
+[data-theme="dark"] .bus-map-ctrl-btn {
+    background: rgba(24, 26, 34, 0.92);
+    color: #f3f4f7;
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.bus-map-ctrl-btn:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+    color: var(--portal-primary, var(--accent-color));
+}
+
+/* Custom Leaflet Markers */
+.kk-bus-icon-root {
+    background: transparent !important;
+    border: none !important;
+}
+
+.kk-bus-marker {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.kk-bus-arrow-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.kk-bus-arrow {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 9px solid #2563eb;
+    margin-top: -5px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.kk-bus-pill {
+    position: relative;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 2px solid #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    font-variant-numeric: tabular-nums;
+}
+
+.kk-bus-icon-root.focused .kk-bus-pill {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.45), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.kk-stop-pin-root,
+.kk-user-dot-root {
+    background: transparent !important;
+    border: none !important;
+}
+
+.kk-stop-pin {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2.5px solid var(--portal-primary, #0a72e8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.kk-stop-pin-core {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--portal-primary, #0a72e8);
+}
+
+.kk-user-dot {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.kk-user-core {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #0a72e8;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(10, 114, 232, 0.5);
+    position: relative;
+    z-index: 2;
+}
+
+.kk-user-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(10, 114, 232, 0.35);
+    animation: bus-user-ripple 2s ease-out infinite;
+}
+
+@keyframes bus-user-ripple {
+    0% { transform: scale(0.5); opacity: 0.9; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* Leaflet Popups */
+.bus-map-shell .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.bus-map-shell .leaflet-popup-tip {
+    background: #ffffff;
+}
+
+[data-theme="dark"] .bus-map-shell .leaflet-popup-content-wrapper,
+[data-theme="dark"] .bus-map-shell .leaflet-popup-tip {
+    background: #1c1e26;
+    color: #f3f4f7;
+}
+
+.kk-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    min-width: 150px;
+}
+
+.kk-popup-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kk-popup-badge {
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.kk-popup-eta {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.kk-popup-row {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.kk-popup-tags {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    opacity: 0.9;
+    margin-top: 2px;
+}
+
+.kk-cap-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.kk-popup-stop-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kk-popup-seq {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.65;
+}
+
+.kk-popup-action {
+    margin-top: 4px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: none;
+    background: #0a72e8;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Linear Live Stop Timeline (Zero-Map Mode) */
+.bus-live-timeline {
+    max-height: 460px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+}
+
+.bus-live-timeline-head {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    padding: 0 4px 10px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 6px;
+}
+
+.bus-live-stop-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.bus-live-stop-row:hover {
+    background: rgba(10, 114, 232, 0.08);
+}
+
+.bus-live-stop-row.has-bus {
+    background: rgba(34, 197, 94, 0.08);
+}
+
+.bus-live-rail {
+    position: relative;
+    width: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.bus-live-rail::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border-color);
+}
+
+.bus-live-stop-row:first-of-type .bus-live-rail::before {
+    top: 50%;
+}
+
+.bus-live-stop-row:last-of-type .bus-live-rail::before {
+    bottom: 50%;
+}
+
+.bus-live-node {
+    position: relative;
+    z-index: 2;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2.5px solid #2563eb;
+    background: var(--card-bg);
+}
+
+.bus-live-stop-row.has-bus .bus-live-node {
+    width: 13px;
+    height: 13px;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+}
+
+.bus-live-stop-content {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bus-live-stop-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.bus-live-stop-row.has-bus .bus-live-stop-name {
+    font-weight: 700;
+}
+
+.bus-live-stop-jump {
+    font-size: 11px;
+    color: var(--portal-primary, var(--accent-color));
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+    white-space: nowrap;
+}
+
+.bus-live-stop-row:hover .bus-live-stop-jump {
+    opacity: 1;
+}
+
+.bus-live-bus-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-start;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+@media screen and (max-width: 576px) {
+    .bus-stop-search-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .bus-gps-btn {
+        width: 100%;
+    }
+
+    .bus-live-status-bar {
+        border-radius: 12px;
+        flex-wrap: wrap;
+    }
+
+    .bus-map-canvas {
+        max-height: 300px;
+    }
+}
+
+/* ==========================================================================
+   Phase 2: Direct Route Finder (Nereden -> Nereye) & Arrival Alert (🔔 Uyar)
+   ========================================================================== */
+
+.bus-route-finder {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bus-rf-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bus-rf-preset-chip {
+    border: 1px solid var(--glass-border, var(--border-color));
+    background: var(--glass-bg, var(--item-bg));
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.bus-rf-preset-chip:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+    color: var(--portal-primary, var(--accent-color));
+    transform: translateY(-1px);
+}
+
+.bus-rf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+}
+
+.bus-rf-field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.bus-rf-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.bus-rf-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.bus-rf-gps-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: var(--portal-primary, var(--accent-color));
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+.bus-rf-gps-link:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.bus-rf-input-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--glass-bg-elevated, var(--card-bg));
+    border: 1px solid var(--glass-border-outer, var(--border-color));
+}
+
+.bus-rf-input-box:focus-within {
+    border-color: var(--portal-primary, var(--accent-color));
+}
+
+.bus-rf-input-box input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 10px 0;
+    color: var(--text-primary);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.bus-rf-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 40;
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: 13px;
+    background: var(--portal-surface, #ffffff);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+[data-theme="dark"] .bus-rf-dropdown {
+    background: #1a1d26;
+}
+
+.bus-rf-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bus-rf-option:hover {
+    background: rgba(10, 114, 232, 0.12);
+}
+
+.bus-rf-option-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bus-rf-option-main strong {
+    font-size: 13px;
+}
+
+.bus-rf-option-main span {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bus-rf-option small {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.bus-rf-swap-row {
+    display: flex;
+    justify-content: center;
+}
+
+.bus-rf-swap-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--portal-primary, var(--accent-color));
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bus-rf-swap-btn:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+}
+
+.bus-rf-results {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.bus-rf-eta-loading {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.bus-rf-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 15px;
+    background: var(--glass-bg, var(--item-bg));
+    border: 1px solid var(--glass-border, var(--border-color));
+}
+
+.bus-rf-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bus-rf-card-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bus-rf-card-title strong {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.bus-rf-card-title span {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bus-eta-pill.small {
+    font-size: 11.5px;
+    padding: 4px 9px;
+}
+
+.bus-eta-pill.scheduled {
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    font-weight: 600;
+}
+
+.bus-rf-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.bus-rf-card-meta strong {
+    color: var(--text-primary);
+}
+
+.bus-rf-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bus-rf-action-btn {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bus-rf-action-btn.primary {
+    background: var(--portal-primary, var(--accent-color));
+    border-color: var(--portal-primary, var(--accent-color));
+    color: #ffffff;
+}
+
+/* Bus Arrival Alert (🔔 Yaklaşınca Uyar) */
+.bus-arrival-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bus-alert-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.bus-alert-trigger-btn:hover {
+    border-color: #f59e0b;
+    color: #f59e0b;
+}
+
+.bus-alert-trigger-btn.active {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: #f59e0b;
+    color: #d97706;
+}
+
+[data-theme="dark"] .bus-alert-trigger-btn.active {
+    color: #fbbf24;
+}
+
+.bus-alert-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+.bus-alert-threshold-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bus-alert-threshold-group button {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bus-alert-threshold-group button.active {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #111827;
+}
+
+.bus-alert-threshold-group button.cancel {
+    color: var(--text-secondary);
+}
+
+.bus-alert-active-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    font-size: 12.5px;
+    color: var(--text-primary);
+}
+
+.bus-alert-cancel-btn {
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bus-alert-triggered {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.22), rgba(10, 114, 232, 0.16));
+    border: 1px solid rgba(22, 163, 74, 0.48);
+    box-shadow: 0 6px 18px rgba(22, 163, 74, 0.22);
+}
+
+.bus-alert-triggered-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+}
+
+.bus-alert-triggered-text strong {
+    font-size: 14px;
+}
+
+.bus-alert-dismiss-btn {
+    border: none;
+    background: #16a34a;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Interactive Stops Discovery Map */
+.bus-discovery-map-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bus-discovery-map-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+}
+
+.bus-discovery-map-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    min-width: 0;
+}
+
+.bus-discovery-map-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.bus-gps-refresh-link {
+    border: none;
+    background: transparent;
+    color: var(--portal-primary, var(--accent-color));
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.bus-gps-refresh-link:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.bus-discovery-map-toggle {
+    border: 1px solid var(--border-color);
+    background: var(--glass-bg, var(--item-bg));
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bus-discovery-map-toggle:hover {
+    border-color: var(--portal-primary, var(--accent-color));
+    color: var(--portal-primary, var(--accent-color));
+}
+
+.kk-popup-dir {
+    font-size: 11.5px;
+    opacity: 0.78;
+}
+
+.kk-popup-dist {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(10, 114, 232, 0.14);
+    color: #0a72e8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .kk-popup-dist {
+    color: #7eaeff;
+}
+
+.kk-popup-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin: 2px 0;
+}
+
+.kk-popup-route-pill {
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+.kk-popup-route-pill.more {
+    background: rgba(128, 128, 128, 0.22);
+    color: inherit;
 }

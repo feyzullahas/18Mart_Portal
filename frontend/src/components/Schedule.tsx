@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import '../styles/Schedule.css';
 
-interface Course {
+export interface Course {
     id: number;
     user_id: number;
     name: string;

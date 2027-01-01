@@ -5,14 +5,16 @@ import { GlassSkeleton } from './GlassSkeleton';
 import '../styles/Weather.css';
 
 export interface WeatherProps {
+    onCurrent?: (data: CurrentWeather | null) => void;
     variant?: 'card' | 'header';
     isOpen?: boolean;
     onToggle?: () => void;
 }
 
-export const Weather = ({ variant = 'card', isOpen: propIsOpen, onToggle }: WeatherProps) => {
+export const Weather = ({ variant = 'card', isOpen: propIsOpen, onToggle, onCurrent }: WeatherProps) => {
     const [current, setCurrent] = useState<CurrentWeather | null>(null);
     const [forecast, setForecast] = useState<Forecast | null>(null);
+    useEffect(() => { onCurrent?.(current); }, [current, onCurrent]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [localOpen, setLocalOpen] = useState(false);

@@ -6,6 +6,7 @@ import '../styles/UserMenu.css';
 type UserMenuProps = {
     onOpenProfile?: () => void;
     onOpenLogin?: () => void;
+    onCustomizeHome?: () => void;
     onInstallApp?: () => void;
     showInstallOption?: boolean;
     installLabel?: string;
@@ -15,6 +16,7 @@ type UserMenuProps = {
 export const UserMenu = ({
     onOpenProfile,
     onOpenLogin,
+    onCustomizeHome,
     onInstallApp,
     showInstallOption,
     installLabel,
@@ -40,6 +42,11 @@ export const UserMenu = ({
 
     const handleInstall = () => {
         onInstallApp?.();
+        setIsOpen(false);
+    };
+
+    const handleCustomizeHome = () => {
+        onCustomizeHome?.();
         setIsOpen(false);
     };
 
@@ -88,6 +95,15 @@ export const UserMenu = ({
                         <button className="menu-item" onClick={handleOpenLogin}>
                             Giriş Yap
                         </button>
+                    )}
+
+                    {onCustomizeHome && (
+                        <>
+                            <div className="menu-divider"></div>
+                            <button className="menu-item" onClick={handleCustomizeHome}>
+                                Ana Ekranı Düzenle
+                            </button>
+                        </>
                     )}
 
                     {showInstallOption && (

@@ -6,6 +6,23 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    proxy: {
+      // Dev-only proxy: Kentkart's Cloudflare WAF blocks Origin: http://localhost:*.
+      // Production builds call https://service.kentkart.com/rl1 directly from the browser (0 Vercel cost).
+      '/kk-api': {
+        target: 'https://service.kentkart.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/kk-api/, '/rl1'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.removeHeader('origin')
+            proxyReq.removeHeader('referer')
+          })
+        },
+      },
+    },
+  },
   plugins: [react(), {
     name: 'portal-offline-assets',
     apply: 'build',

@@ -19,18 +19,19 @@ function DishPhoto({ photo }: { photo: ReturnType<typeof dishPhotos>[number] }) 
     );
 }
 
-export function DishRow({ meal }: { meal: MealItem }) {
+export function DishRow({ meal, showCalories = true }: { meal: MealItem; showCalories?: boolean }) {
     const [open, setOpen] = useState(false);
     const matches = dishPhotos(meal.name);
+    const hasCal = showCalories && meal.calories != null && meal.calories > 0;
     const content = <>
         <span className="meal-name">{meal.name}</span>
-        {meal.calories != null && meal.calories > 0 && <span className="cal">{meal.calories} kcal</span>}
+        {hasCal && <span className="cal">{meal.calories} kcal</span>}
     </>;
     if (!matches.length) return <div className="meal-row">{content}</div>;
     return (
         <div className="dish-preview">
             <button type="button" className="meal-row" aria-expanded={open}
-                aria-label={meal.name + (meal.calories ? ' ' + meal.calories + ' kcal' : '') + ' fotoğrafı'}
+                aria-label={meal.name + (hasCal ? ' ' + meal.calories + ' kcal' : '') + ' fotoğrafı'}
                 onClick={() => setOpen(!open)}>
                 {content}
                 <FiChevronDown aria-hidden="true" />
