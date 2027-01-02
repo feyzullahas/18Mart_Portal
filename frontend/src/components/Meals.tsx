@@ -4,8 +4,73 @@ import { mealService, type KykDay, type MealItem, type OsemDay } from '../servic
 import { DishRow } from './DishRow';
 import { GlassSkeleton } from './GlassSkeleton';
 
-const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v1';
-const SKS_MEAL_URL = 'https://sks.comu.edu.tr/tr/sayfa/yemek-listesi-65.html';
+const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v2';
+const OSEM_SOURCE_URL = 'https://yemek.comu.edu.tr/';
+
+const TR_MONTHS: Record<string, number> = {
+    ocak: 0,
+    subat: 1,
+    mart: 2,
+    nisan: 3,
+    mayis: 4,
+    haziran: 5,
+    temmuz: 6,
+    agustos: 7,
+    eylul: 8,
+    ekim: 9,
+    kasim: 10,
+    aralik: 11,
+};
+
+const isOsemClosedDay = (day: OsemDay): boolean =>
+    day.menu.length === 1 && day.menu[0]?.name === 'ÖSEM kapalı';
+
+const parseMealDate = (dateRaw?: string, fallbackText?: string): Date | null => {
+    if (dateRaw) {
+        const [y, m, d] = dateRaw.split('-').map((p) => Number(p));
+        if (y && m && d) return new Date(y, m - 1, d);
+    }
+    if (!fallbackText) return null;
+    const parts = fallbackText.trim().split(' ');
+    if (parts.length < 3) return null;
+    const day = Number(parts[0]);
+    const monthKey = parts[1]
+        .toLowerCase()
+        .replace(/ş/g, 's')
+        .replace(/ı/g, 'i')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c');
+    const parsedMonth = TR_MONTHS[monthKey];
+    const parsedYear = Number(parts[2]);
+    if (!day || parsedMonth === undefined || !parsedYear) return null;
+    return new Date(parsedYear, parsedMonth, day);
+};
+
+const getOsemMonthPrefix = (day: OsemDay): string | null => {
+    const rawMatch = day.dateRaw?.match(/^(\d{4}-\d{2})/);
+    if (rawMatch) return rawMatch[1];
+    const dt = parseMealDate(undefined, day.date);
+    if (!dt) return null;
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const filterOsemDisplayDays = (days: OsemDay[], targetYear: number, targetMonth: number): OsemDay[] => {
+    const openDays = days.filter((day) => !isOsemClosedDay(day));
+    if (openDays.length === 0) return [];
+
+    const currentPrefix = `${targetYear}-${String(targetMonth).padStart(2, '0')}`;
+    const currentMonthDays = openDays.filter((day) => getOsemMonthPrefix(day) === currentPrefix);
+    if (currentMonthDays.length > 0) return currentMonthDays;
+
+    const latestPrefix = openDays.reduce<string>((max, day) => {
+        const prefix = getOsemMonthPrefix(day);
+        return prefix && prefix > max ? prefix : max;
+    }, '');
+    if (!latestPrefix) return openDays;
+    return openDays.filter((day) => getOsemMonthPrefix(day) === latestPrefix);
+};
 
 const hasCompleteItemCalories = (items: MealItem[]): boolean =>
     items.length > 0 && items.every((m) => m.calories != null && m.calories > 0);
@@ -50,8 +115,8 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
     }, [dayKey]);
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
-    const OSEM_CACHE_KEY = `meals_osem_cache_v3_${year}_${month}`;
-    const KYK_CACHE_KEY = `meals_kyk_cache_v3_${year}_${month}`;
+    const OSEM_CACHE_KEY = `meals_osem_cache_v4_${year}_${month}`;
+    const KYK_CACHE_KEY = `meals_kyk_cache_v4_${year}_${month}`;
 
     const getCachedData = <T,>(key: string): T | null => {
         try {
@@ -101,46 +166,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
         }
     };
 
-    const isOsemClosedDay = (day: OsemDay) => {
-        return day.menu.length === 1 && day.menu[0]?.name === 'ÖSEM kapalı';
-    };
-
-    const parseDate = (dateRaw?: string, fallbackText?: string): Date | null => {
-        if (dateRaw) {
-            const [y, m, d] = dateRaw.split('-').map((p) => Number(p));
-            if (y && m && d) return new Date(y, m - 1, d);
-        }
-        if (!fallbackText) return null;
-        const months: Record<string, number> = {
-            ocak: 0,
-            subat: 1,
-            mart: 2,
-            nisan: 3,
-            mayis: 4,
-            haziran: 5,
-            temmuz: 6,
-            agustos: 7,
-            eylul: 8,
-            ekim: 9,
-            kasim: 10,
-            aralik: 11,
-        };
-        const parts = fallbackText.trim().split(' ');
-        if (parts.length < 3) return null;
-        const day = Number(parts[0]);
-        const monthKey = parts[1]
-            .toLowerCase()
-            .replace(/ş/g, 's')
-            .replace(/ı/g, 'i')
-            .replace(/ğ/g, 'g')
-            .replace(/ü/g, 'u')
-            .replace(/ö/g, 'o')
-            .replace(/ç/g, 'c');
-        const parsedMonth = months[monthKey];
-        const parsedYear = Number(parts[2]);
-        if (!day || parsedMonth === undefined || !parsedYear) return null;
-        return new Date(parsedYear, parsedMonth, day);
-    };
+    const parseDate = parseMealDate;
 
     const getTargetDate = () => {
         const today = new Date();
@@ -205,7 +231,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
         setOsemError(null);
         try {
             const osem = await fetchOsemData();
-            const filtered = osem.filter((day) => !isOsemClosedDay(day));
+            const filtered = filterOsemDisplayDays(osem, year, month);
             if (filtered.length > 0) {
                 setOsemData(filtered);
                 setSelectedOsemIndex(pickDefaultIndex(filtered));
@@ -227,7 +253,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
         } finally {
             setLoadingOsem(false);
         }
-    }, [fetchOsemData, OSEM_CACHE_KEY]);
+    }, [fetchOsemData, OSEM_CACHE_KEY, year, month]);
 
     const retryOsem = useCallback(() => {
         const cached =
@@ -242,7 +268,7 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
         const dailyOsem = getCachedData<OsemDay[]>(OSEM_CACHE_KEY);
         const lastGoodOsem = getPersistentCache<OsemDay[]>(OSEM_LAST_GOOD_KEY);
         const rawOsemFallback = (dailyOsem && dailyOsem.length > 0) ? dailyOsem : lastGoodOsem;
-        const cachedOsem = rawOsemFallback ? rawOsemFallback.filter((day) => !isOsemClosedDay(day)) : null;
+        const cachedOsem = rawOsemFallback ? filterOsemDisplayDays(rawOsemFallback, year, month) : null;
 
         if (cachedOsem && cachedOsem.length > 0) {
             setOsemData(cachedOsem);
@@ -306,11 +332,13 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
     const showKykDinnerItemCals = currentKykDay ? hasCompleteItemCalories(currentKykDay.dinner) : false;
 
     // ÖSEM navigasyon
+    const canGoPrevOsem = selectedOsemIndex > 0;
+    const canGoNextOsem = selectedOsemIndex < osemData.length - 1;
     const goToPrevOsem = () => {
-        setSelectedOsemIndex(selectedOsemIndex > 0 ? selectedOsemIndex - 1 : osemData.length - 1);
+        setSelectedOsemIndex((prev) => (prev > 0 ? prev - 1 : prev));
     };
     const goToNextOsem = () => {
-        setSelectedOsemIndex(selectedOsemIndex < osemData.length - 1 ? selectedOsemIndex + 1 : 0);
+        setSelectedOsemIndex((prev) => (prev < osemData.length - 1 ? prev + 1 : prev));
     };
 
     // KYK gün navigasyon
@@ -358,12 +386,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                                 Tekrar Dene
                             </button>
                             <a
-                                href={SKS_MEAL_URL}
+                                href={OSEM_SOURCE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="osem-source-link"
                             >
-                                SKS Yemek Listesi ↗
+                                ÇOMÜ Yemek Listesi ↗
                             </a>
                         </div>
                     </div>
@@ -379,24 +407,32 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                     <div className="osem-section">
                         {/* Gün Seçici */}
                         <div className="day-navigator">
-                            <button className="nav-btn" onClick={goToPrevOsem}>◀</button>
+                            {canGoPrevOsem ? (
+                                <button type="button" className="nav-btn" onClick={goToPrevOsem} aria-label="Önceki gün">◀</button>
+                            ) : (
+                                <span className="nav-btn-spacer" aria-hidden="true" />
+                            )}
                             <div className="day-info">
                                 <span className="day-date">{currentOsemDay.date}</span>
                                 {currentOsemDay.isToday && <span className="today-badge">Bugün</span>}
                             </div>
-                            <button className="nav-btn" onClick={goToNextOsem}>▶</button>
+                            {canGoNextOsem ? (
+                                <button type="button" className="nav-btn" onClick={goToNextOsem} aria-label="Sonraki gün">▶</button>
+                            ) : (
+                                <span className="nav-btn-spacer" aria-hidden="true" />
+                            )}
                         </div>
 
                         {isOsemOutdated && (
                             <div className="osem-stale-note">
                                 <span>Güncel menüye ulaşılamıyor. Son kayıtlı menü gösteriliyor.</span>
                                 <a
-                                    href={SKS_MEAL_URL}
+                                    href={OSEM_SOURCE_URL}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="osem-source-link"
                                 >
-                                    SKS Yemek Listesi ↗
+                                    ÇOMÜ Yemek Listesi ↗
                                 </a>
                             </div>
                         )}
@@ -532,12 +568,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                                 Tekrar Dene
                             </button>
                             <a
-                                href={SKS_MEAL_URL}
+                                href={OSEM_SOURCE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="osem-source-link"
                             >
-                                SKS Yemek Listesi ↗
+                                ÇOMÜ Yemek Listesi ↗
                             </a>
                         </div>
                     </div>

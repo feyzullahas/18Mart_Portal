@@ -24,7 +24,7 @@ async def get_osem(
     response: Response,
     refresh: bool = Query(False, description="Önbelleği atlayıp resmi ÇOMÜ kaynaklarından yeniden çeker."),
 ):
-    """ÖSEM yemek listesini ÇOMÜ SKS resmi PDF ve yemek.comu.edu.tr üzerinden getirir."""
+    """ÖSEM yemek listesini yemek.comu.edu.tr (birincil) ve ÇOMÜ SKS resmi PDF (yedek) üzerinden getirir."""
     data = await meal_service.get_osem_meals(force_refresh=refresh)
     if not refresh and data:
         response.headers["Cache-Control"] = MEALS_EDGE_CACHE_CONTROL

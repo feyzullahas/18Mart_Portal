@@ -14,6 +14,7 @@ from pypdf import PdfReader
 
 from app.data.kyk_manual_menus import get_manual_kyk_menu
 from app.data.kyk_takeaway_menus import get_kyk_takeaway_for_date, get_kyk_takeaway_month_map
+from app.data.osem_manual_menus import get_osem_snapshot_entries
 from app.database import Base, SessionLocal, engine
 from app.models.meal_state import MealCache
 
@@ -24,9 +25,9 @@ SKS_MEAL_LIST_URL = "https://sks.comu.edu.tr/tr/sayfa/yemek-listesi-65.html"
 KYK_BASE_URL = "https://kykyemek.com"
 KYK_CITY = "Çanakkale"
 
-OSEM_CACHE_KEY = "osem_live_v2"
-OSEM_LEGACY_CACHE_KEY = "osem_live_v1"
-OSEM_COOLDOWN_KEY = "osem_fetch_cooldown_v2"
+OSEM_CACHE_KEY = "osem_live_v3"
+OSEM_LEGACY_CACHE_KEY = "osem_live_v2"
+OSEM_COOLDOWN_KEY = "osem_fetch_cooldown_v3"
 
 CACHE_TTL_OSEM_SECONDS = 12 * 60 * 60          # 12 saat (ÖSEM güncel/gelecek gün içeriyorsa)
 CACHE_TTL_OSEM_PARTIAL_SECONDS = 6 * 60 * 60   # 6 saat (ÖSEM sadece geçmiş günleri içeriyorsa)
@@ -144,7 +145,7 @@ def parse_osem_food_line(line: str) -> List[Dict]:
     if not raw:
         return []
 
-    pattern = re.compile(r"(.+?)\s*\(\s*(\d{1,4})\s*(?:kcal)?\s*\)", re.IGNORECASE)
+    pattern = re.compile(r"(.+?)\s*\(\s*(\d{1,4})\s*(?:kcal)?\s*(?:\)|$)", re.IGNORECASE)
     items: List[Dict] = []
     last_end = 0
 
@@ -541,18 +542,9 @@ def _merge_osem_days(
     return [merged[k] for k in sorted(merged.keys())]
 
 
-def parse_osem_html(html: str) -> List[Dict]:
-    """https://yemek.comu.edu.tr/ HTML'inden window.foods dizisini parse eder."""
-    if _is_bot_challenge_html(html):
-        return []
-    match = re.search(r"window\.foods\s*=\s*(\[.*?\])\s*;", html, re.DOTALL)
-    if not match:
-        return []
-
-    try:
-        foods_raw = json.loads(match.group(1))
-    except json.JSONDecodeError as exc:
-        logger.error("ÖSEM window.foods JSON parse hatası: %s", exc)
+def parse_osem_foods_data(foods_raw: List[Dict]) -> List[Dict]:
+    """yemek.comu.edu.tr foods-data JSON dizisini günlük ÖSEM menü listesine dönüştürür."""
+    if not isinstance(foods_raw, list):
         return []
 
     days_by_date: Dict[str, Dict] = {}
@@ -594,6 +586,33 @@ def parse_osem_html(html: str) -> List[Dict]:
         }
 
     return [days_by_date[k] for k in sorted(days_by_date.keys())]
+
+
+def parse_osem_html(html: str) -> List[Dict]:
+    """https://yemek.comu.edu.tr/ HTML'inden #foods-data JSON veya eski window.foods dizisini parse eder."""
+    if _is_bot_challenge_html(html):
+        return []
+
+    raw_json: Optional[str] = None
+    soup = BeautifulSoup(html or "", "html.parser")
+    foods_script = soup.find("script", id="foods-data")
+    if foods_script is not None:
+        raw_json = foods_script.get_text()
+    else:
+        match = re.search(r"window\.foods\s*=\s*(\[.*?\])\s*;", html or "", re.DOTALL)
+        if match:
+            raw_json = match.group(1)
+
+    if not raw_json:
+        return []
+
+    try:
+        foods_raw = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        logger.error("ÖSEM yemek JSON parse hatası: %s", exc)
+        return []
+
+    return parse_osem_foods_data(foods_raw)
 
 
 def _clean_kyk_food_text(text: str) -> str:
@@ -892,31 +911,32 @@ class MealService:
             return parse_osem_html(resp.text)
 
     async def get_osem_meals(self, force_refresh: bool = False) -> List[Dict]:
-        stale = self._read_best_osem_stale()
+        snapshot_days = parse_osem_foods_data(get_osem_snapshot_entries())
+        stale = _merge_osem_days(self._read_best_osem_stale() or [], snapshot_days)
         if not force_refresh:
             cached = self._read_cache(OSEM_CACHE_KEY)
             if cached:
-                return self._mark_today(cached)
+                return self._mark_today(_merge_osem_days(snapshot_days, cached))
             cooldown = self._read_cache(OSEM_COOLDOWN_KEY)
             if cooldown is not None:
                 return self._mark_today(stale) if stale else []
 
         days: List[Dict] = []
         try:
-            days = await self._fetch_osem_sks_pdf()
+            days = await self._fetch_osem_yemek_site()
         except Exception as exc:
-            logger.warning("SKS PDF üzerinden ÖSEM menüsü çekilirken hata oluştu: %s", exc)
+            logger.warning("yemek.comu.edu.tr üzerinden ÖSEM menüsü çekilirken hata oluştu: %s", exc)
 
         today_str = get_tr_now().strftime("%Y-%m-%d")
         has_current_or_future = any(d.get("dateRaw", "") >= today_str for d in days)
 
         if not days or not has_current_or_future:
             try:
-                fallback_days = await self._fetch_osem_yemek_site()
+                fallback_days = await self._fetch_osem_sks_pdf()
                 if fallback_days:
                     days = _merge_osem_days(days, fallback_days)
             except Exception as exc:
-                logger.warning("yemek.comu.edu.tr ikincil kaynağı okunamadı: %s", exc)
+                logger.warning("SKS PDF ikincil kaynağı okunamadı: %s", exc)
 
         if days:
             merged = _merge_osem_days(stale or [], days)
