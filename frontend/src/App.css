@@ -346,7 +346,7 @@
     display: none;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    gap: 0;
     width: min(396px, calc(100% - 24px));
     padding: 6px;
     border-radius: var(--radius-pill);
@@ -364,10 +364,48 @@
         transform 320ms var(--spring-ease);
 }
 
+.portal-bottom-nav-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    z-index: 0;
+    pointer-events: none;
+    width: calc((100% - 12px) / 5);
+    border-radius: var(--radius-pill);
+    background: var(--nav-active-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), 0 3px 10px rgba(0, 0, 0, 0.08);
+    transform: translate3d(calc(var(--nav-pill-pos, 0) * 100%), 0, 0);
+    transition:
+        transform 320ms var(--spring-ease),
+        opacity 200ms ease;
+    box-sizing: border-box;
+}
+
+:root[data-theme='dark'] .portal-bottom-nav-indicator {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.portal-bottom-nav.compact .portal-bottom-nav-indicator {
+    top: 5px;
+    bottom: 5px;
+}
+
+.portal-bottom-nav.is-swiping .portal-bottom-nav-indicator {
+    transition: none;
+}
+
+.portal-bottom-nav-indicator.hidden {
+    opacity: 0;
+}
+
 .portal-bottom-nav-btn {
+    position: relative;
+    z-index: 1;
     flex: 1 1 0;
     min-width: 0;
-    border: 1px solid transparent;
+    border: none;
     background: transparent;
     display: inline-flex;
     flex-direction: column;
@@ -384,11 +422,9 @@
     -webkit-tap-highlight-color: transparent;
     transition:
         color 200ms ease,
-        background-color 220ms var(--spring-ease),
         padding 280ms var(--spring-ease),
         gap 280ms var(--spring-ease),
-        transform 160ms var(--spring-ease),
-        box-shadow 220ms ease;
+        transform 160ms var(--spring-ease);
 }
 
 .portal-bottom-nav-btn:active {
@@ -402,14 +438,10 @@
 
 .portal-bottom-nav-btn.active {
     color: var(--portal-primary);
-    background: var(--nav-active-bg);
-    border-color: var(--glass-border);
-    box-shadow: var(--glass-highlight), 0 3px 10px rgba(0, 0, 0, 0.08);
 }
 
 :root[data-theme='dark'] .portal-bottom-nav-btn.active {
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .portal-bottom-nav .nav-icon {
@@ -706,6 +738,15 @@
 
 .portal-panel-single {
     min-height: 0;
+}
+
+.portal-panel-single:not(.is-swiping) {
+    transition: transform 240ms var(--spring-ease);
+}
+
+.portal-panel-single.is-swiping {
+    transition: none;
+    will-change: transform;
 }
 
 .portal-home-greeting {
@@ -1761,10 +1802,18 @@
 }
 
 /* ==========================================================================
-   Smooth Tab Transition (160ms fade + subtle 4px rise)
+   Smooth Tab Transition (fade + subtle rise / directional slide)
    ========================================================================== */
 .portal-page-enter {
     animation: portal-page-fade 160ms var(--spring-ease);
+}
+
+.portal-page-enter-left {
+    animation: portal-page-slide-left 220ms var(--spring-ease);
+}
+
+.portal-page-enter-right {
+    animation: portal-page-slide-right 220ms var(--spring-ease);
 }
 
 @keyframes portal-page-fade {
@@ -1778,9 +1827,38 @@
     }
 }
 
+@keyframes portal-page-slide-left {
+    from {
+        opacity: 0.4;
+        transform: translate3d(18px, 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes portal-page-slide-right {
+    from {
+        opacity: 0.4;
+        transform: translate3d(-18px, 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .portal-page-enter {
+    .portal-page-enter,
+    .portal-page-enter-left,
+    .portal-page-enter-right {
         animation: none;
+    }
+
+    .portal-bottom-nav-indicator,
+    .portal-panel-single:not(.is-swiping) {
+        transition: none;
     }
 }
 

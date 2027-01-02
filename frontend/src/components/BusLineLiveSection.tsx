@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { FiChevronRight, FiList, FiMap, FiRefreshCw } from 'react-icons/fi';
 import {
     getBadgeTextColor,
+    getRouteDirectionInfo,
     getRouteGeometry,
     getRouteLiveBusesBothDirections,
     getStopById,
@@ -14,7 +15,7 @@ import type { MapBusItem, MapPolylineItem, MapStopItem } from './LiveBusMap';
 
 const LiveBusMap = lazy(() => import('./LiveBusMap'));
 
-type DirFilter = '0' | '1' | 'both';
+type DirFilter = KentkartDirection;
 type LiveViewMode = 'map' | 'timeline';
 
 const POLL_INTERVAL_MS = 15000;
@@ -109,7 +110,7 @@ export const BusLineLiveSection = ({
                 const initialCount = initialDirection === '0' ? res.dir0.length : res.dir1.length;
                 const otherCount = initialDirection === '0' ? res.dir1.length : res.dir0.length;
                 if (initialCount === 0 && otherCount > 0) {
-                    setDirFilter('both');
+                    setDirFilter(initialDirection === '0' ? '1' : '0');
                 }
             }
         } catch (err) {
@@ -154,32 +155,32 @@ export const BusLineLiveSection = ({
         return () => window.clearInterval(timer);
     }, [lastUpdatedAt]);
 
+    const dir0Info = useMemo(
+        () => getRouteDirectionInfo(kentkartCode, '0', geom0),
+        [kentkartCode, geom0]
+    );
+    const dir1Info = useMemo(
+        () => getRouteDirectionInfo(kentkartCode, '1', geom1),
+        [kentkartCode, geom1]
+    );
+
+    const sameDestination =
+        dir0Info.destination.toLocaleLowerCase('tr-TR') ===
+        dir1Info.destination.toLocaleLowerCase('tr-TR');
+    const dir0Label = sameDestination ? `${dir0Info.destination} (1)` : dir0Info.destination;
+    const dir1Label = sameDestination ? `${dir1Info.destination} (2)` : dir1Info.destination;
+    const activeDirInfo = dirFilter === '1' ? dir1Info : dir0Info;
+
     const visibleVehicles = useMemo(() => {
-        if (dirFilter === '0') return dir0Buses;
-        if (dirFilter === '1') return dir1Buses;
-        const seen = new Set<string>();
-        const merged: LiveBusVehicle[] = [];
-        for (const v of [...dir0Buses, ...dir1Buses]) {
-            if (seen.has(v.busId)) continue;
-            seen.add(v.busId);
-            merged.push(v);
-        }
-        return merged;
+        return dirFilter === '1' ? dir1Buses : dir0Buses;
     }, [dirFilter, dir0Buses, dir1Buses]);
 
     const polylines = useMemo<MapPolylineItem[]>(() => {
-        const list: MapPolylineItem[] = [];
-        if ((dirFilter === '0' || dirFilter === 'both') && geom0 && geom0.points.length > 1) {
-            list.push({ points: geom0.points, color: lineColor });
+        const activeGeom = dirFilter === '1' ? geom1 : geom0;
+        if (activeGeom && activeGeom.points.length > 1) {
+            return [{ points: activeGeom.points, color: lineColor }];
         }
-        if ((dirFilter === '1' || dirFilter === 'both') && geom1 && geom1.points.length > 1) {
-            list.push({
-                points: geom1.points,
-                color: lineColor,
-                dashed: dirFilter === 'both',
-            });
-        }
-        return list;
+        return [];
     }, [dirFilter, geom0, geom1, lineColor]);
 
     const mapStops = useMemo<MapStopItem[]>(() => {
@@ -219,10 +220,11 @@ export const BusLineLiveSection = ({
             disabledPerson: v.disabledPerson,
             capacityColor: v.busCapacityColor,
             direction: v.direction,
+            directionLabel: v.direction === '1' ? dir1Info.towardLabel : dir0Info.towardLabel,
         }));
-    }, [visibleVehicles, kentkartCode, lineColor, stopNameLookup]);
+    }, [visibleVehicles, kentkartCode, lineColor, stopNameLookup, dir0Info.towardLabel, dir1Info.towardLabel]);
 
-    // Timeline view uses a single ordered stop list (default to Gidiş if 'both')
+    // Timeline view uses the active direction's ordered stop list
     const timelineGeom = useMemo(() => {
         if (dirFilter === '1') return geom1 || geom0;
         return geom0 || geom1;
@@ -230,12 +232,7 @@ export const BusLineLiveSection = ({
 
     const busesByStopId = useMemo(() => {
         const grouped = new Map<string, LiveBusVehicle[]>();
-        const pool =
-            dirFilter === '1'
-                ? dir1Buses
-                : dirFilter === '0'
-                    ? dir0Buses
-                    : [...dir0Buses, ...dir1Buses];
+        const pool = dirFilter === '1' ? dir1Buses : dir0Buses;
         for (const bus of pool) {
             if (!bus.stopId) continue;
             const list = grouped.get(bus.stopId) || [];
@@ -285,32 +282,28 @@ export const BusLineLiveSection = ({
                     <button
                         type="button"
                         className={dirFilter === '0' ? 'active' : ''}
+                        title={dir0Info.fullRoute || dir0Info.towardLabel}
+                        aria-label={`${dir0Info.towardLabel} (${dir0Buses.length} aktif araç)`}
                         onClick={() => {
                             setDirFilter('0');
                             setFocusedBusId(null);
                         }}
                     >
-                        Gidiş ({dir0Buses.length})
+                        <span className="bus-dir-label">→ {dir0Label}</span>
+                        <span className="bus-dir-count">({dir0Buses.length})</span>
                     </button>
                     <button
                         type="button"
                         className={dirFilter === '1' ? 'active' : ''}
+                        title={dir1Info.fullRoute || dir1Info.towardLabel}
+                        aria-label={`${dir1Info.towardLabel} (${dir1Buses.length} aktif araç)`}
                         onClick={() => {
                             setDirFilter('1');
                             setFocusedBusId(null);
                         }}
                     >
-                        Dönüş ({dir1Buses.length})
-                    </button>
-                    <button
-                        type="button"
-                        className={dirFilter === 'both' ? 'active' : ''}
-                        onClick={() => {
-                            setDirFilter('both');
-                            setFocusedBusId(null);
-                        }}
-                    >
-                        İkisi ({totalCount})
+                        <span className="bus-dir-label">→ {dir1Label}</span>
+                        <span className="bus-dir-count">({dir1Buses.length})</span>
                     </button>
                 </div>
 
@@ -402,7 +395,7 @@ export const BusLineLiveSection = ({
                                             <span className="bus-vehicle-loc">· {nearName}</span>
                                         )}
                                         <span className="bus-vehicle-dir">
-                                            {v.direction === '1' ? 'Dönüş' : 'Gidiş'}
+                                            {v.direction === '1' ? dir1Info.towardLabel : dir0Info.towardLabel}
                                         </span>
                                     </button>
                                 );
@@ -421,12 +414,9 @@ export const BusLineLiveSection = ({
                 </div>
             ) : timelineGeom && timelineGeom.stops.length > 0 ? (
                 <div className="bus-live-timeline">
-                    {timelineGeom.headSign && (
-                        <div className="bus-live-timeline-head">
-                            {dirFilter === '1' ? 'Dönüş' : 'Gidiş'}: {timelineGeom.headSign}
-                            {dirFilter === 'both' && ' (İki yönün araçları işaretlenir)'}
-                        </div>
-                    )}
+                    <div className="bus-live-timeline-head">
+                        {activeDirInfo.fullRoute || activeDirInfo.towardLabel}
+                    </div>
                     {timelineGeom.stops.map((stop, idx) => {
                         const hereBuses = busesByStopId.get(stop.id) || [];
                         return (
@@ -469,7 +459,7 @@ export const BusLineLiveSection = ({
                                             }}
                                         >
                                             {bus.plateNumber || kentkartCode}
-                                            <span>· {bus.direction === '1' ? 'Dönüş' : 'Gidiş'}</span>
+                                            <span>· {bus.direction === '1' ? dir1Info.towardLabel : dir0Info.towardLabel}</span>
                                         </div>
                                     ))}
                                 </div>

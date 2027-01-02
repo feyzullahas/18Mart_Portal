@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { FiMaximize2, FiNavigation } from 'react-icons/fi';
 import { useTheme } from '../context/ThemeContext';
-import { getBadgeTextColor, getRouteColor } from '../services/kentkartService';
+import { getBadgeTextColor, getRouteColor, getRouteDirectionInfo } from '../services/kentkartService';
 
 export interface MapPolylineItem {
     points: [number, number][];
@@ -37,6 +37,7 @@ export interface MapBusItem {
     disabledPerson?: boolean;
     capacityColor?: string;
     direction?: string;
+    directionLabel?: string;
 }
 
 export interface LiveBusMapProps {
@@ -103,7 +104,10 @@ function buildBusPopupHtml(bus: MapBusItem): string {
     const bg = escapeHtml(bus.color || '#2563eb');
     const fg = escapeHtml(getBadgeTextColor(bus.color || '#2563eb'));
     const dirLabel =
-        bus.direction === '1' ? 'Dönüş' : bus.direction === '0' ? 'Gidiş' : '';
+        bus.directionLabel ||
+        (bus.direction === '0' || bus.direction === '1'
+            ? getRouteDirectionInfo(bus.routeCode, bus.direction).towardLabel
+            : '');
 
     lines.push(
         `<div class="kk-popup-head"><span class="kk-popup-badge" style="background:${bg};color:${fg}">${escapeHtml(bus.routeCode)}</span><strong>${escapeHtml(bus.label || bus.routeCode)}</strong></div>`
@@ -257,6 +261,8 @@ export default function LiveBusMap({
             zoomControl: true,
             attributionControl: true,
             scrollWheelZoom: false,
+            zoomSnap: 0.1,
+            zoomDelta: 1,
         });
         map.attributionControl.setPrefix(false);
 
@@ -288,6 +294,156 @@ export default function LiveBusMap({
 
         map.on('popupopen', handlePopupOpen);
 
+        // One-handed double-tap-hold-and-drag zoom (drag down = zoom in, drag up = zoom out)
+        const DOUBLE_TAP_WINDOW_MS = 320;
+        const TAP_MAX_DURATION_MS = 260;
+        const TAP_MAX_MOVE_PX = 18;
+        const DOUBLE_TAP_MAX_DIST_PX = 48;
+        const DRAG_START_THRESHOLD_PX = 6;
+        const PX_PER_ZOOM_LEVEL = 110;
+
+        let lastTapTime = 0;
+        let lastTapX = 0;
+        let lastTapY = 0;
+        let firstTapStartX = 0;
+        let firstTapStartY = 0;
+        let firstTapStartTime = 0;
+        let firstTapMovedTooMuch = false;
+        let isSecondTapCandidate = false;
+        let isZoomDragging = false;
+        let startY = 0;
+        let startZoom = 13;
+        let draggingWasEnabled = true;
+        let reenableDblClickTimer: number | null = null;
+
+        const isIgnoredMapControlTarget = (target: EventTarget | null): boolean => {
+            if (!(target instanceof Element)) return false;
+            return Boolean(
+                target.closest('.leaflet-control, .bus-map-controls, .leaflet-popup, button, a')
+            );
+        };
+
+        const abortZoomDrag = () => {
+            if (isZoomDragging) {
+                if (draggingWasEnabled && !map.dragging.enabled()) {
+                    map.dragging.enable();
+                }
+                if (reenableDblClickTimer !== null) {
+                    window.clearTimeout(reenableDblClickTimer);
+                }
+                reenableDblClickTimer = window.setTimeout(() => {
+                    reenableDblClickTimer = null;
+                    if (mapRef.current) {
+                        mapRef.current.doubleClickZoom.enable();
+                    }
+                }, 350);
+            }
+            isSecondTapCandidate = false;
+            isZoomDragging = false;
+            firstTapStartTime = 0;
+        };
+
+        const onTouchStart = (e: TouchEvent) => {
+            if (e.touches.length > 1) {
+                abortZoomDrag();
+                return;
+            }
+            if (e.touches.length !== 1 || isIgnoredMapControlTarget(e.target)) {
+                firstTapStartTime = 0;
+                return;
+            }
+
+            const t = e.touches[0];
+            const now = Date.now();
+            const isDoubleTap =
+                lastTapTime > 0 &&
+                now - lastTapTime <= DOUBLE_TAP_WINDOW_MS &&
+                Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) <= DOUBLE_TAP_MAX_DIST_PX;
+
+            if (isDoubleTap) {
+                isSecondTapCandidate = true;
+                isZoomDragging = false;
+                startY = t.clientY;
+                startZoom = map.getZoom();
+                draggingWasEnabled = map.dragging.enabled();
+                firstTapStartTime = 0;
+            } else {
+                isSecondTapCandidate = false;
+                isZoomDragging = false;
+                firstTapStartX = t.clientX;
+                firstTapStartY = t.clientY;
+                firstTapStartTime = now;
+                firstTapMovedTooMuch = false;
+            }
+        };
+
+        const onTouchMove = (e: TouchEvent) => {
+            if (e.touches.length > 1) {
+                abortZoomDrag();
+                return;
+            }
+            if (e.touches.length !== 1) return;
+
+            const t = e.touches[0];
+            if (isSecondTapCandidate) {
+                const dy = t.clientY - startY;
+                if (!isZoomDragging && Math.abs(dy) >= DRAG_START_THRESHOLD_PX) {
+                    isZoomDragging = true;
+                    if (reenableDblClickTimer !== null) {
+                        window.clearTimeout(reenableDblClickTimer);
+                        reenableDblClickTimer = null;
+                    }
+                    map.dragging.disable();
+                    map.doubleClickZoom.disable();
+                }
+                if (isZoomDragging) {
+                    if (e.cancelable) e.preventDefault();
+                    const deltaZoom = dy / PX_PER_ZOOM_LEVEL;
+                    const minZoom = map.getMinZoom();
+                    const maxZoom = map.getMaxZoom();
+                    const targetZoom = Math.min(maxZoom, Math.max(minZoom, startZoom + deltaZoom));
+                    map.setZoom(targetZoom, { animate: false });
+                }
+            } else if (firstTapStartTime > 0 && !firstTapMovedTooMuch) {
+                if (Math.hypot(t.clientX - firstTapStartX, t.clientY - firstTapStartY) > TAP_MAX_MOVE_PX) {
+                    firstTapMovedTooMuch = true;
+                }
+            }
+        };
+
+        const onTouchEnd = (e: TouchEvent) => {
+            if (isZoomDragging) {
+                if (e.cancelable) e.preventDefault();
+                lastTapTime = 0;
+                abortZoomDrag();
+                return;
+            }
+
+            if (isSecondTapCandidate) {
+                lastTapTime = 0;
+                isSecondTapCandidate = false;
+                firstTapStartTime = 0;
+                return;
+            }
+
+            if (
+                e.type === 'touchend' &&
+                firstTapStartTime > 0 &&
+                !firstTapMovedTooMuch &&
+                Date.now() - firstTapStartTime <= TAP_MAX_DURATION_MS
+            ) {
+                lastTapTime = Date.now();
+                lastTapX = firstTapStartX;
+                lastTapY = firstTapStartY;
+            }
+            firstTapStartTime = 0;
+        };
+
+        el.addEventListener('touchstart', onTouchStart, { passive: true });
+        el.addEventListener('touchmove', onTouchMove, { passive: false });
+        el.addEventListener('touchend', onTouchEnd, { passive: false });
+        el.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
         const resizeObserver = new ResizeObserver(() => {
             map.invalidateSize({ animate: false });
             if (
@@ -311,6 +467,13 @@ export default function LiveBusMap({
         const busMarkers = busMarkersRef.current;
         return () => {
             window.clearTimeout(timer);
+            if (reenableDblClickTimer !== null) {
+                window.clearTimeout(reenableDblClickTimer);
+            }
+            el.removeEventListener('touchstart', onTouchStart);
+            el.removeEventListener('touchmove', onTouchMove);
+            el.removeEventListener('touchend', onTouchEnd);
+            el.removeEventListener('touchcancel', onTouchEnd);
             resizeObserver.disconnect();
             map.off('popupopen', handlePopupOpen);
             map.remove();
@@ -460,7 +623,10 @@ export default function LiveBusMap({
     }, [focusedBusId]);
 
     return (
-        <div className={`bus-map-shell ${theme === 'dark' ? 'theme-dark' : ''}`}>
+        <div
+            className={`bus-map-shell ${theme === 'dark' ? 'theme-dark' : ''}`}
+            data-no-tab-swipe="true"
+        >
             <div
                 ref={containerRef}
                 className="bus-map-canvas"

@@ -63,9 +63,9 @@ const formatDirectionTitle = (stops: string[], direction: string): string => {
     if (stops.length >= 2) {
         const first = stops[0].replace(/\s*(Kalkış|Varış)$/i, '');
         const last = stops[stops.length - 1].replace(/\s*(Kalkış|Varış)$/i, '');
-        return `${first} – ${last}`;
+        return `${first} → ${last}`;
     }
-    return direction === 'donus' ? 'Dönüş' : 'Gidiş';
+    return direction === 'donus' ? '2. Yön' : '1. Yön';
 };
 
 export const Bus = ({
@@ -485,9 +485,7 @@ export const Bus = ({
                                 {activeSchedule && (
                                     <div className="bus-direction-bar">
                                         <div className="bus-direction-current">
-                                            <span className="dir-pill">
-                                                {activeSchedule.direction === 'donus' ? 'Dönüş' : 'Gidiş'}
-                                            </span>
+                                            <span className="dir-pill">Yön</span>
                                             <span className="dir-route-text">
                                                 {formatDirectionTitle(activeSchedule.stops, activeSchedule.direction)}
                                             </span>
