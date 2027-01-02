@@ -64,6 +64,14 @@ async function daily<T>(key: string, load: () => Promise<T[]>): Promise<T[]> {
     return data;
 }
 
+const formatHomeCal = (value?: number | string | null): string | null => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'number') return value > 0 ? `${value} kcal` : null;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === '0') return null;
+    return /kcal$/i.test(trimmed) ? trimmed : `${trimmed} kcal`;
+};
+
 function Menu({ date, tab, select, open }: {
     date: Date; tab: MealTab; select: Props['onMealTab']; open: () => void;
 }) {
@@ -72,7 +80,7 @@ function Menu({ date, tab, select, open }: {
     const year = date.getFullYear(), month = date.getMonth() + 1;
     useEffect(() => {
         let active = true;
-        const suffix = '_cache_v3_' + year + '_' + month;
+        const suffix = '_cache_v4_' + year + '_' + month;
         daily('meals_osem' + suffix, mealService.getOsemMeals)
             .then(data => active && setOsem(data)).catch(() => active && setOsem(null));
         daily('meals_kyk' + suffix, () => mealService.getKykMeals(year, month))
@@ -84,24 +92,113 @@ function Menu({ date, tab, select, open }: {
     const list = tab === 'osem' ? osem : kyk;
     const day = list?.find(d => d.dateRaw && d.dateRaw >= today &&
         ('menu' in d ? d.menu.some(i => i.name !== 'ÖSEM kapalı') : !d.isError));
-    const items = (menu: OsemDay['menu']) => menu.map(i => i.name).join(' · ');
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const isOsemWeekendClosed = tab === 'osem' && isWeekend && (!day || day.dateRaw !== today);
+    const heading = day && day.dateRaw !== today && !isOsemWeekendClosed ? 'Sıradaki menü' : 'Günün menüsü';
+    const footerLabel = tab === 'kyk' && day && !('menu' in day) && day.takeaway?.length
+        ? "Tüm menüyü ve Al Götür'ü gör"
+        : 'Tüm menüyü gör';
+
+    const renderOsemContent = (osemDay: OsemDay) => {
+        const showItemCals = osemDay.menu.length > 0 && osemDay.menu.every(i => i.calories != null && i.calories > 0);
+        const totalCal = formatHomeCal(osemDay.total_calories);
+        return (
+            <span className="day-menu-groups">
+                <span className="day-menu-group">
+                    <span className="day-menu-group-head">
+                        <span>Öğle Yemeği</span>
+                        {totalCal && <span className="day-menu-group-cal">{totalCal}</span>}
+                    </span>
+                    <span className="day-menu-list">
+                        {osemDay.menu.map((item, idx) => (
+                            <span className="day-menu-item" key={`${item.name}-${idx}`}>
+                                <span className="day-menu-item-name">{item.name}</span>
+                                {showItemCals && item.calories != null && (
+                                    <span className="day-menu-item-cal">{item.calories} kcal</span>
+                                )}
+                            </span>
+                        ))}
+                    </span>
+                </span>
+            </span>
+        );
+    };
+
+    const renderKykContent = (kykDay: KykDay) => {
+        const breakfastCal = formatHomeCal(kykDay.total_calories_breakfast);
+        const dinnerCal = formatHomeCal(kykDay.total_calories_dinner);
+        return (
+            <span className="day-menu-groups">
+                {kykDay.breakfast.length > 0 && (
+                    <span className="day-menu-group">
+                        <span className="day-menu-group-head">
+                            <span>Kahvaltı</span>
+                            {breakfastCal && <span className="day-menu-group-cal">{breakfastCal}</span>}
+                        </span>
+                        <span className="day-menu-list">
+                            {kykDay.breakfast.map((item, idx) => (
+                                <span className="day-menu-item day-menu-item-bullet" key={`b-${item.name}-${idx}`}>
+                                    <span className="day-menu-item-name">{item.name}</span>
+                                </span>
+                            ))}
+                        </span>
+                    </span>
+                )}
+                {kykDay.dinner.length > 0 && (
+                    <span className="day-menu-group">
+                        <span className="day-menu-group-head">
+                            <span>Akşam Yemeği</span>
+                            {dinnerCal && <span className="day-menu-group-cal">{dinnerCal}</span>}
+                        </span>
+                        <span className="day-menu-list">
+                            {kykDay.dinner.map((item, idx) => (
+                                <span className="day-menu-item day-menu-item-bullet" key={`d-${item.name}-${idx}`}>
+                                    <span className="day-menu-item-name">{item.name}</span>
+                                </span>
+                            ))}
+                        </span>
+                    </span>
+                )}
+            </span>
+        );
+    };
+
     return <section className="day-panel day-menu">
         <div className="day-heading">
-            <h2>{day && day.dateRaw !== today ? 'Sıradaki menü' : 'Günün menüsü'}</h2>
+            <h2>{heading}</h2>
             <div className="day-switch" role="group" aria-label="Yemek kaynağı">
-                {(['osem','kyk'] as const).map(key => <button key={key} aria-pressed={tab === key}
+                {(['osem','kyk'] as const).map(key => <button type="button" key={key} aria-pressed={tab === key}
                     onClick={() => select(key)}>{key === 'osem' ? 'ÖSEM' : 'KYK'}</button>)}
             </div>
         </div>
-        <button className="day-menu-link" onClick={open}>
-            <span>
-                {day && day.dateRaw !== today && <small>{day.date}</small>}
-                {day ? 'menu' in day ? items(day.menu) : <>
-                    <span><strong>Kahvaltı</strong> {items(day.breakfast)}</span>
-                    <span><strong>Akşam</strong> {items(day.dinner)}</span>
-                </> : list === undefined ? 'Menü yükleniyor…' : list === null ? 'Menü alınamadı. Tekrar dene' : 'Menü yayımlanmadı'}
+        <button type="button" className="day-menu-link" onClick={open}>
+            {list === undefined ? (
+                <span className="day-menu-state">Menü yükleniyor…</span>
+            ) : list === null ? (
+                <span className="day-menu-state">Menü alınamadı. Tekrar dene</span>
+            ) : !day ? (
+                tab === 'osem' && isWeekend ? (
+                    <span className="day-menu-weekend">Bugün hafta sonu olduğu için ÖSEM kapalı.</span>
+                ) : (
+                    <span className="day-menu-state">Menü yayımlanmadı</span>
+                )
+            ) : (
+                <>
+                    {isOsemWeekendClosed ? (
+                        <>
+                            <span className="day-menu-weekend">Bugün hafta sonu olduğu için ÖSEM kapalı.</span>
+                            <span className="day-menu-next-date">Sıradaki menü · {day.date}</span>
+                        </>
+                    ) : (
+                        day.dateRaw !== today && <span className="day-menu-next-date">{day.date}</span>
+                    )}
+                    {'menu' in day ? renderOsemContent(day) : renderKykContent(day)}
+                </>
+            )}
+            <span className="day-menu-footer">
+                <span>{footerLabel}</span>
+                <FiChevronRight />
             </span>
-            <FiChevronRight />
         </button>
     </section>;
 }
