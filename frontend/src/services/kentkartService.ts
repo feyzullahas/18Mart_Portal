@@ -85,6 +85,13 @@ export interface RouteGeometry {
     stops: RouteOrderedStop[];
 }
 
+export interface RouteDirectionInfo {
+    origin: string;
+    destination: string;
+    fullRoute: string; // e.g. "Üniversite → Nusrat"
+    towardLabel: string; // e.g. "Nusrat yönü"
+}
+
 export interface LiveBusVehicle {
     busId: string;
     plateNumber: string;
@@ -242,6 +249,137 @@ export function getRouteColor(code: string): string {
     if (direct) return direct;
     const upper = trimmed.toLocaleUpperCase('tr-TR');
     return catalog.routeColors[upper] || '#2563eb';
+}
+
+const TURKISH_ACRONYMS = new Set([
+    'KYK',
+    'SSK',
+    'TOKİ',
+    'ÇOMÜ',
+    'MYO',
+    'AVM',
+    'GSB',
+    'ÖSEM',
+    'İİBF',
+]);
+
+export function formatTurkishPlaceName(raw: string): string {
+    const cleaned = raw
+        .trim()
+        .replace(/HALKBAHÇESİ/gi, 'HALK BAHÇESİ')
+        .replace(/ÇOMÜDARDANOS/gi, 'ÇOMÜ DARDANOS')
+        .replace(/GAZİMECLİSİ/gi, 'GAZİ MECLİSİ')
+        .replace(/PARK17/gi, 'PARK 17')
+        .replace(/ÇÖMÜ/gi, 'ÇOMÜ')
+        .replace(/D\.HASTANESİ/gi, 'DEVLET HASTANESİ')
+        .replace(/(\p{L})\d$/u, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (!cleaned) return '';
+
+    return cleaned
+        .split(' ')
+        .map((word) => {
+            const upper = word.toLocaleUpperCase('tr-TR');
+            const strippedPunct = upper.replace(/[.,;:!?]+$/g, '');
+            if (TURKISH_ACRONYMS.has(strippedPunct)) {
+                return upper;
+            }
+            const lower = word.toLocaleLowerCase('tr-TR');
+            return lower.charAt(0).toLocaleUpperCase('tr-TR') + lower.slice(1);
+        })
+        .join(' ');
+}
+
+function stripRouteCodeForCompare(text: string): string {
+    return normalizeTurkish(text).replace(/[\s\-–—_]+/g, '');
+}
+
+export function getRouteDirectionInfo(
+    displayRouteCode: string,
+    direction: KentkartDirection,
+    geom?: RouteGeometry | null
+): RouteDirectionInfo {
+    const normCode = normalizeTurkish(displayRouteCode);
+    const pathEntry = (catalog.routePaths || []).find(
+        (p) => normalizeTurkish(p.code) === normCode && p.dir === direction
+    );
+
+    const rawHead = (geom?.headSign || pathEntry?.head || '').trim();
+    const normCodeCompact = stripRouteCodeForCompare(displayRouteCode);
+
+    let cleanedHead = rawHead;
+    if (cleanedHead) {
+        // Strip leading route-code prefix like "11K-E KEPEZ-İSKELE" -> "KEPEZ-İSKELE"
+        const escapedCode = displayRouteCode.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const prefixRegex = new RegExp(`^${escapedCode}\\s*[:\\-–—]?\\s+`, 'i');
+        cleanedHead = cleanedHead.replace(prefixRegex, '').trim();
+
+        // Also handle cases where code in headSign has optional hyphen like "Ç-12"
+        if (stripRouteCodeForCompare(cleanedHead) === normCodeCompact) {
+            cleanedHead = '';
+        }
+    }
+
+    const parts = cleanedHead
+        ? cleanedHead
+              .split(/\s*[-–—]\s*/)
+              .map((p) => p.trim())
+              .filter(Boolean)
+        : [];
+
+    let origin = '';
+    let destination = '';
+    let fullRoute = '';
+
+    if (parts.length >= 2) {
+        const formattedParts = parts.map(formatTurkishPlaceName).filter(Boolean);
+        if (formattedParts.length >= 2) {
+            origin = formattedParts[0];
+            destination = formattedParts[formattedParts.length - 1];
+            fullRoute = formattedParts.join(' → ');
+        }
+    }
+
+    if (!destination) {
+        let firstStopName = '';
+        let lastStopName = '';
+        if (geom?.stops && geom.stops.length > 0) {
+            firstStopName = geom.stops[0].name;
+            lastStopName = geom.stops[geom.stops.length - 1].name;
+        } else if (pathEntry?.stops && pathEntry.stops.length > 0) {
+            firstStopName = stopByIdMap.get(pathEntry.stops[0])?.name || '';
+            lastStopName = stopByIdMap.get(pathEntry.stops[pathEntry.stops.length - 1])?.name || '';
+        }
+
+        origin = formatTurkishPlaceName(firstStopName);
+        destination = formatTurkishPlaceName(lastStopName);
+        fullRoute =
+            origin && destination && origin !== destination
+                ? `${origin} → ${destination}`
+                : destination || origin;
+    }
+
+    if (!destination && !origin) {
+        const fallback = direction === '1' ? '2. Yön' : '1. Yön';
+        return {
+            origin: '',
+            destination: fallback,
+            fullRoute: fallback,
+            towardLabel: fallback,
+        };
+    }
+
+    const labelDest = destination || origin;
+    const towardLabel = /(yönü|yön)$/i.test(labelDest) ? labelDest : `${labelDest} yönü`;
+
+    return {
+        origin,
+        destination: labelDest,
+        fullRoute: fullRoute || labelDest,
+        towardLabel,
+    };
 }
 
 export function formatDistance(meters: number): string {

@@ -750,6 +750,17 @@
 }
 
 @media screen and (max-width: 576px) {
+    .bus-controls-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .bus-day-pills,
+    .bus-stop-select {
+        min-width: 0;
+        width: 100%;
+    }
+
     .bus-card {
         padding: 16px 12px;
         border-radius: 15px;
@@ -1357,20 +1368,45 @@
 
 /* Route Live Controls Bar */
 .bus-live-controls-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: stretch;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
 }
 
-.bus-dir-filter-pills {
-    flex: 2;
-    min-width: 210px;
-}
-
+.bus-dir-filter-pills,
 .bus-view-mode-pills {
-    flex: 1;
-    min-width: 145px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.bus-dir-filter-pills button,
+.bus-view-mode-pills button {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.bus-dir-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bus-dir-count {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@media screen and (max-width: 640px) {
+    .bus-live-controls-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* Active Vehicles Strip */
