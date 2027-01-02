@@ -130,6 +130,12 @@
     cursor: not-allowed;
 }
 
+.nav-btn-spacer {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
 .day-info {
     display: flex;
     flex-direction: column;
