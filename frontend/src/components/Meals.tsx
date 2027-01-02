@@ -4,8 +4,8 @@ import { mealService, type KykDay, type MealItem, type OsemDay } from '../servic
 import { DishRow } from './DishRow';
 import { GlassSkeleton } from './GlassSkeleton';
 
-const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v1';
-const SKS_MEAL_URL = 'https://sks.comu.edu.tr/tr/sayfa/yemek-listesi-65.html';
+const OSEM_LAST_GOOD_KEY = 'meals_osem_last_good_v2';
+const OSEM_SOURCE_URL = 'https://yemek.comu.edu.tr/';
 
 const hasCompleteItemCalories = (items: MealItem[]): boolean =>
     items.length > 0 && items.every((m) => m.calories != null && m.calories > 0);
@@ -50,8 +50,8 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
     }, [dayKey]);
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
-    const OSEM_CACHE_KEY = `meals_osem_cache_v3_${year}_${month}`;
-    const KYK_CACHE_KEY = `meals_kyk_cache_v3_${year}_${month}`;
+    const OSEM_CACHE_KEY = `meals_osem_cache_v4_${year}_${month}`;
+    const KYK_CACHE_KEY = `meals_kyk_cache_v4_${year}_${month}`;
 
     const getCachedData = <T,>(key: string): T | null => {
         try {
@@ -358,12 +358,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                                 Tekrar Dene
                             </button>
                             <a
-                                href={SKS_MEAL_URL}
+                                href={OSEM_SOURCE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="osem-source-link"
                             >
-                                SKS Yemek Listesi ↗
+                                ÇOMÜ Yemek Listesi ↗
                             </a>
                         </div>
                     </div>
@@ -391,12 +391,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                             <div className="osem-stale-note">
                                 <span>Güncel menüye ulaşılamıyor. Son kayıtlı menü gösteriliyor.</span>
                                 <a
-                                    href={SKS_MEAL_URL}
+                                    href={OSEM_SOURCE_URL}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="osem-source-link"
                                 >
-                                    SKS Yemek Listesi ↗
+                                    ÇOMÜ Yemek Listesi ↗
                                 </a>
                             </div>
                         )}
@@ -532,12 +532,12 @@ export const Meals = ({ isOpen: propIsOpen, onToggle, initialTab = 'osem' }: { i
                                 Tekrar Dene
                             </button>
                             <a
-                                href={SKS_MEAL_URL}
+                                href={OSEM_SOURCE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="osem-source-link"
                             >
-                                SKS Yemek Listesi ↗
+                                ÇOMÜ Yemek Listesi ↗
                             </a>
                         </div>
                     </div>
